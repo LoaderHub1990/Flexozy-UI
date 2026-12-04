@@ -14,7 +14,7 @@ local function C(r, g, b) return Color3.fromRGB(r, g, b) end
 
 -- ล็อกชื่อค่ายและโลโก้หลักไว้ตรงนี้
 local BRAND_NAME = "Flexozy 4258"
-local LOGO_ID    = "rbxassetid://123890874462848"
+local LOGO_ID    = "rbxassetid://80544610293599"
 
 -- ===== ตั้งค่าสีธีม =====
 -- "static"   = สีนิ่ง
