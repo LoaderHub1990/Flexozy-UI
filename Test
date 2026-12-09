@@ -12,20 +12,14 @@ local LP           = Players.LocalPlayer
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local function C(r, g, b) return Color3.fromRGB(r, g, b) end
 
--- ล็อกชื่อค่ายและโลโก้หลักไว้ตรงนี้
 local BRAND_NAME = "Flexozy 4258"
 local LOGO_ID    = "rbxassetid://80544610293599"
 
--- ===== ตั้งค่าสีธีม =====
--- "static"   = สีนิ่ง
--- "gradient" = ไล่สี 2 เฉด (นิ่ง)
--- "animated" = ไล่สีเคลื่อนไหวนุ่มๆ
 local ACCENT_MODE   = "animated"
-local ACCENT_SPEED  = 0.3     -- ยิ่งมากยิ่งเร็ว (animated)
-local ACCENT_SHIFT  = 0.10    -- ระยะเปลี่ยนเฉดสี 0-1 (ยิ่งมากยิ่งต่างกัน)
-local ACCENT_SECOND = nil     -- ใส่สีที่สองเองได้ เช่น C(255, 120, 200) หรือ nil = คำนวณให้อัตโนมัติ
+local ACCENT_SPEED  = 0.3
+local ACCENT_SHIFT  = 0.10
+local ACCENT_SECOND = nil
 
--- ลิงก์ Discord ล็อกไว้ (แก้จากภายนอกไม่ได้)
 local DISCORD_INVITE = "discord.gg/3jA7qWgpRq"
 
 local Flexozy = {
@@ -84,6 +78,7 @@ local Flexozy = {
     },
     AccentNames = { "Silver", "Violet", "Blue", "Cyan", "Green", "Yellow", "Orange", "Red", "Pink" },
 }
+
 local T = {
     Window = C(28, 32, 42),
     Panel  = C(19, 23, 31),
@@ -99,6 +94,23 @@ local T = {
     Warn   = C(245, 158, 11),
     Ok     = C(34, 197, 94),
 }
+
+local THEMES = {
+    { Name = { EN = "Midnight", TH = "เที่ยงคืน" },     Accent = C(96, 165, 250),  Window = C(18, 22, 34),  Side1 = C(24, 30, 46),  Side2 = C(9, 11, 18) },
+    { Name = { EN = "Violet", TH = "ม่วงฝ้า" },          Accent = C(124, 92, 255),  Window = C(28, 32, 42),  Side1 = C(22, 27, 40),  Side2 = C(8, 10, 16) },
+    { Name = { EN = "Blackberry", TH = "แบล็กเบอร์รี่" }, Accent = C(168, 85, 247),  Window = C(24, 18, 34),  Side1 = C(34, 24, 48),  Side2 = C(10, 7, 16) },
+    { Name = { EN = "Blueberry", TH = "บลูเบอร์รี่" },    Accent = C(59, 130, 246),  Window = C(20, 26, 44),  Side1 = C(26, 36, 64),  Side2 = C(9, 12, 24) },
+    { Name = { EN = "Ocean", TH = "มหาสมุทร" },           Accent = C(6, 182, 212),   Window = C(16, 30, 38),  Side1 = C(20, 44, 54),  Side2 = C(7, 14, 18) },
+    { Name = { EN = "Matcha", TH = "มัทฉะ" },             Accent = C(34, 197, 94),   Window = C(22, 32, 26),  Side1 = C(28, 44, 34),  Side2 = C(9, 15, 11) },
+    { Name = { EN = "Lemon", TH = "มะนาว" },              Accent = C(234, 179, 8),   Window = C(34, 32, 20),  Side1 = C(46, 42, 24),  Side2 = C(16, 14, 8) },
+    { Name = { EN = "Peach", TH = "พีช" },                Accent = C(249, 115, 22),  Window = C(36, 26, 24),  Side1 = C(50, 34, 30),  Side2 = C(16, 10, 9) },
+    { Name = { EN = "Dragon Fruit", TH = "แก้วมังกร" },   Accent = C(236, 72, 153),  Window = C(34, 20, 30),  Side1 = C(46, 26, 40),  Side2 = C(15, 8, 13) },
+    { Name = { EN = "Mono", TH = "โมโน" },                Accent = C(236, 236, 240), Window = C(30, 30, 33),  Side1 = C(40, 40, 44),  Side2 = C(12, 12, 14) },
+    { Name = { EN = "Obsidian", TH = "ออบซิเดียน" },      Accent = C(160, 160, 175), Window = C(14, 14, 18),  Side1 = C(22, 22, 28),  Side2 = C(4, 4, 6) },
+    { Name = { EN = "Aurora", TH = "Aurora" },            Accent = C(45, 212, 191),  Window = C(20, 24, 40),  Side1 = C(30, 40, 70),  Side2 = C(12, 30, 40) },
+}
+local DEFAULT_THEME = 2
+
 local CLICK_URL = "https://gitlab.com/PrismSoftworks/novoline/-/raw/main/assets/click.mp3"
 local CLICK_FILE = "Flexozy/flexozy_click.mp3"
 local CLICK_FALLBACK = "rbxassetid://6895079853"
@@ -219,7 +231,6 @@ local function Tween(o, t, props, style, dir)
     tw:Play()
     return tw
 end
--- อนิเมชันวนลูปแบบนุ่มๆ (ไปแล้วกลับ)
 local function Loop(o, t, props, delay)
     local tw = TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, delay or 0), props)
     tw:Play()
@@ -267,27 +278,55 @@ local function GuiParent()
     local ok, p = pcall(function() return (gethui and gethui()) or CoreGui end)
     return (ok and p) or LP:WaitForChild("PlayerGui")
 end
+
+local function LerpUDim2(a, b, t)
+    return UDim2.new(
+        a.X.Scale + (b.X.Scale - a.X.Scale) * t,
+        a.X.Offset + (b.X.Offset - a.X.Offset) * t,
+        a.Y.Scale + (b.Y.Scale - a.Y.Scale) * t,
+        a.Y.Offset + (b.Y.Offset - a.Y.Offset) * t
+    )
+end
+
 local function MakeDraggable(handle, target, conn, can)
     local dragging, startIn, startPos, moved = false, nil, nil, false
+    local goal = nil
+    local SMOOTH = 16
+
     conn(handle.InputBegan, function(i)
         if can and not can() then return end
         if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
             dragging, moved = true, false
             startIn, startPos = i.Position, target.Position
+            goal = startPos
             i.Changed:Connect(function()
                 if i.UserInputState == Enum.UserInputState.End then dragging = false end
             end)
         end
     end)
+
     conn(UIS.InputChanged, function(i)
         if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local d = i.Position - startIn
             if d.Magnitude > 4 then moved = true end
-            target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            goal = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
         end
     end)
+
+    conn(RunService.RenderStepped, function(dt)
+        if not goal then return end
+        local k = 1 - math.exp(-SMOOTH * dt)
+        local nxt = LerpUDim2(target.Position, goal, k)
+        if math.abs(nxt.X.Offset - goal.X.Offset) < 0.5 and math.abs(nxt.Y.Offset - goal.Y.Offset) < 0.5 then
+            nxt = goal
+            if not dragging then goal = nil end
+        end
+        target.Position = nxt
+    end)
+
     return function() return moved end
 end
+
 local function NormLang(l)
     l = tostring(l or "EN"):upper()
     if l == "TH" or l == "THAI" or l == "ไทย" then return "TH" end
@@ -353,9 +392,7 @@ local DefaultDict = {
     ["Protection"] = "การป้องกัน", ["Config"] = "คอนฟิก",
     ["UI Size"] = "ขนาด UI", ["Quick size"] = "ขนาดด่วน",
     ["Auto-fit to screen"] = "ปรับให้พอดีหน้าจอ", ["Shrink UI automatically on small screens"] = "ย่อ UI อัตโนมัติเมื่อจอเล็ก",
-    ["Accent color"] = "สีธีม", ["Window opacity"] = "ความทึบของหน้าต่าง",
-    ["Silver"] = "เงิน", ["Violet"] = "ม่วง", ["Blue"] = "น้ำเงิน", ["Cyan"] = "ฟ้า", ["Green"] = "เขียว",
-    ["Yellow"] = "เหลือง", ["Orange"] = "ส้ม", ["Red"] = "แดง", ["Pink"] = "ชมพู",
+    ["Theme"] = "ธีม", ["Window opacity"] = "ความทึบของหน้าต่าง",
     ["Language scope"] = "ขอบเขตการแปล", ["All"] = "ทั้งหมด", ["Tabs"] = "แท็บ", ["Functions"] = "ฟังก์ชัน",
     ["All = everything, Tabs = tab names only, Functions = features only"] = "ทั้งหมด = ทุกอย่าง, แท็บ = เฉพาะชื่อแท็บ, ฟังก์ชัน = เฉพาะตัวเลือกฟีเจอร์",
     ["Toggle key"] = "ปุ่มซ่อน/แสดง",
@@ -390,9 +427,10 @@ local function ToColor(c)
     if typeof(c) == "Color3" then return c, nil end
     return nil
 end
+
 function Flexozy:CreateWindow(cfg)
     cfg = cfg or {}
-    local title  = BRAND_NAME -- ล็อกชื่อ
+    local title  = BRAND_NAME
     local sub    = cfg.SubTitle or "Script Hub"
     local mono   = cfg.Monogram or "FX"
     local size   = cfg.Size or Vector2.new(860, 570)
@@ -433,7 +471,6 @@ function Flexozy:CreateWindow(cfg)
     end
     W.Themed = Themed
 
-    -- ===== ระบบสีธีม: static / gradient / animated =====
     local accentGrads, accentPhase, accAcc = {}, 0, 0
     local function accentPair(p)
         local a = T.Accent
@@ -472,7 +509,6 @@ function Flexozy:CreateWindow(cfg)
         end)
     end
 
-    -- หลอดเลื่อน (scrollbar) สวยๆ: สีธีม + จางเมื่อไม่ใช้ + เด่นขึ้นตอนเลื่อน
     local function StyleScroll(sf, thick)
         sf.ScrollBarThickness = thick or 4
         sf.ScrollBarImageTransparency = 0.65
@@ -645,6 +681,7 @@ function Flexozy:CreateWindow(cfg)
         table.sort(out)
         return out
     end
+
     local parent = GuiParent()
     pcall(function() local o = parent:FindFirstChild("Flexozy_UI") if o then o:Destroy() end end)
     local Gui = New("ScreenGui", {
@@ -652,8 +689,7 @@ function Flexozy:CreateWindow(cfg)
         IgnoreGuiInset = true
     }, parent)
     W.Gui = Gui
-    -- Main = กรอบนอกโปร่งใส (ถือตำแหน่ง/ขนาด + ที่จับปรับขนาด UI อยู่นอกขอบเหมือนเดิม)
-    -- Canvas = ตัวหน้าต่างจริง ใช้ CanvasGroup เพื่อเฟดทั้งหน้าต่างตอนเปิด/ปิด
+
     local Main = New("Frame", {
         Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(size.X, size.Y), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -687,6 +723,7 @@ function Flexozy:CreateWindow(cfg)
         }),
     }, ambient)
     Themed(function() ambientGrad.Color = ColorSequence.new(T.Accent) end)
+
     local function TargetScale()
         if W.Maximized then return 1 end
         local s = W.UserScale
@@ -712,6 +749,7 @@ function Flexozy:CreateWindow(cfg)
     if workspace.CurrentCamera then
         Conn(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), function() W:Rescale() end)
     end
+
     local function ResolveLogo(src, cb)
         if src == nil or src == "" then return end
         if type(src) == "number" then cb("rbxassetid://" .. tostring(src)) return end
@@ -747,6 +785,7 @@ function Flexozy:CreateWindow(cfg)
             onLoaded()
         end)
     end
+
     local Body = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, Canvas)
     local SideClip = New("Frame", {
         Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
@@ -755,7 +794,7 @@ function Flexozy:CreateWindow(cfg)
         Size = UDim2.new(0, SIDE_W + 60, 1, 0), BackgroundColor3 = WHITE,
         BackgroundTransparency = 0.5, BorderSizePixel = 0,
     }, SideClip)
-    New("UIGradient", {
+    local sideGrad = New("UIGradient", {
         Color = ColorSequence.new(C(22, 27, 40), C(8, 10, 16)), Rotation = 90,
     }, SideBg)
     local sideCorner = Round(SideBg, 32)
@@ -763,14 +802,9 @@ function Flexozy:CreateWindow(cfg)
     local Sidebar = New("Frame", {
         Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
     }, Body)
-    New("Frame", {
-        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 22), Size = UDim2.new(0, 1, 1, -44),
-        BackgroundColor3 = WHITE, BackgroundTransparency = 0.9, BorderSizePixel = 0,
-    }, Sidebar)
     local Brand = New("Frame", { Size = UDim2.new(1, 0, 0, NAV_TOP), BackgroundTransparency = 1 }, Sidebar)
     MakeDraggable(Brand, Main, Conn, function() return not W.Maximized end)
 
-    -- โลโก้ (ไม่มีกรอบ/พื้นหลัง)
     local Logo = New("Frame", {
         Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(20, 21),
         BackgroundTransparency = 1, BorderSizePixel = 0
@@ -813,7 +847,6 @@ function Flexozy:CreateWindow(cfg)
         pillBadge.BackgroundColor3 = T.Accent
         badgeLbl.TextColor3 = T.Accent:Lerp(WHITE, 0.4)
     end)
-    -- ชื่อแมพ (แทนที่ตำแหน่ง Script Hub ใต้ชื่อค่าย) ชื่อยาวจะวิ่งไปกลับ
     local MAP_NAME_W = 100
     local nameClip = New("Frame", {
         Size = UDim2.fromOffset(MAP_NAME_W, 18), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = 2,
@@ -974,6 +1007,7 @@ function Flexozy:CreateWindow(cfg)
         if inside(Pop) or inside(UserCard) then return end
         SetProfile(false)
     end)
+
     local Footer
     local function GetFooter()
         if not Footer then
@@ -990,6 +1024,7 @@ function Flexozy:CreateWindow(cfg)
         end
         return Footer
     end
+
     local Content = New("Frame", {
         Position = UDim2.fromOffset(SIDE_W + 12, HEADER + 4), Size = UDim2.new(1, -(SIDE_W + 24), 1, -(HEADER + 18)),
         BackgroundTransparency = 1
@@ -1017,7 +1052,6 @@ function Flexozy:CreateWindow(cfg)
     function W._setHeader(t)
         headerTab = t
         updateHeader()
-        -- อนิเมชันหัวข้อสไลด์เข้า
         hT.Position = UDim2.fromOffset(62, 0)
         hT.TextTransparency = 1
         hIcon.ImageTransparency = 1
@@ -1048,6 +1082,7 @@ function Flexozy:CreateWindow(cfg)
         Tween(BtnHide, 0.15, { BackgroundTransparency = 1 })
         for _, f in ipairs(hideSegs) do Tween(f, 0.15, { BackgroundColor3 = T.Dim }) end
     end)
+
     local SearchWrap = New("Frame", {
         AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -50, 0, (HEADER - 40) / 2),
         Size = UDim2.fromOffset(230, 40), BackgroundColor3 = T.Field, BackgroundTransparency = 0.25, BorderSizePixel = 0,
@@ -1062,24 +1097,15 @@ function Flexozy:CreateWindow(cfg)
         TextColor3 = T.Text, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
     }, SearchWrap)
     Loc("Search...", "ui", function(t) SearchBox.PlaceholderText = t end)
-    SearchBox.Focused:Connect(function()
-        Tween(sbStroke, 0.15, { Color = T.Accent, Transparency = 0 })
-        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(260, 40) }, Enum.EasingStyle.Quint)
-    end)
-    SearchBox.FocusLost:Connect(function()
-        Tween(sbStroke, 0.15, { Color = T.Stroke, Transparency = 0.3 })
-        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(230, 40) }, Enum.EasingStyle.Quint)
-    end)
-    local SearchPage = New("ScrollingFrame", {
-        Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false,
-        ScrollBarThickness = 2, ScrollBarImageColor3 = T.Stroke, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-    }, Content)
-    StyleScroll(SearchPage)
-    New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, SearchPage)
-    New("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 12) }, SearchPage)
-    local sHead = Label(SearchPage, {
-        Size = UDim2.new(1, 0, 0, 28), Text = "", Font = Enum.Font.GothamBold, TextSize = 16, LayoutOrder = 0
-    })
+
+    local SP_W, SP_H = 400, 440
+    local spOpen, spTok, spQuery, spFilter = false, 0, "", nil
+    local RenderList
+
+    local function InBox(o, p)
+        local a, s = o.AbsolutePosition, o.AbsoluteSize
+        return p.X >= a.X and p.X <= a.X + s.X and p.Y >= a.Y and p.Y <= a.Y + s.Y
+    end
     local function Texts(raw)
         local out = {}
         if type(raw) == "table" then
@@ -1113,62 +1139,206 @@ function Flexozy:CreateWindow(cfg)
             Flash(inst)
         end)
     end
-    local function Render(q)
-        for _, c in ipairs(SearchPage:GetChildren()) do
+
+    local SearchPanel = New("CanvasGroup", {
+        Name = "SearchPanel", AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -62, 0, HEADER + 2),
+        Size = UDim2.fromOffset(SP_W, SP_H),
+        BackgroundColor3 = C(16, 19, 27), BackgroundTransparency = 0.03, BorderSizePixel = 0,
+        GroupTransparency = 1, Visible = false, ZIndex = 60,
+    }, Canvas)
+    Round(SearchPanel, 22)
+    Rim(SearchPanel, { { 0, 0.7 }, { 0.5, 0.9 }, { 1, 0.6 } })
+
+    local chipBar = New("ScrollingFrame", {
+        Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 30),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
+        ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X,
+        CanvasSize = UDim2.new(), ZIndex = 61,
+    }, SearchPanel)
+    New("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
+        SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center,
+    }, chipBar)
+
+    local spList = New("ScrollingFrame", {
+        Position = UDim2.fromOffset(8, 52), Size = UDim2.new(1, -16, 1, -86),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
+        ScrollBarImageColor3 = T.Muted, AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(), ZIndex = 61,
+    }, SearchPanel)
+    New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, spList)
+    New("UIPadding", { PaddingRight = UDim.new(0, 6) }, spList)
+    StyleScroll(spList, 3)
+
+    local spFoot = Label(SearchPanel, {
+        AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -10), Size = UDim2.new(1, -32, 0, 16),
+        Text = "", TextSize = 11, TextColor3 = T.Muted, ZIndex = 61,
+    })
+
+    local function BuildChips()
+        for _, c in ipairs(chipBar:GetChildren()) do
             if c:IsA("TextButton") then c:Destroy() end
+        end
+        local items = { { tab = nil, label = "All" } }
+        for _, t in ipairs(W.Tabs) do items[#items + 1] = { tab = t, label = t.Raw } end
+        for i, it in ipairs(items) do
+            local on = spFilter == it.tab
+            local b = New("TextButton", {
+                Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X,
+                BackgroundColor3 = on and T.Accent or T.Card2, BackgroundTransparency = on and 0.15 or 0.5,
+                Text = Tr(it.label, "tab"), Font = Enum.Font.GothamBold, TextSize = 12,
+                TextColor3 = on and Ink(T.Accent) or T.Dim, AutoButtonColor = false,
+                LayoutOrder = i, ZIndex = 62,
+            }, chipBar)
+            Round(b, 14)
+            New("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, b)
+            b.MouseButton1Click:Connect(function()
+                spFilter = it.tab
+                BuildChips()
+                RenderList()
+            end)
+        end
+    end
+
+    local function SetSearchOpen(on)
+        if on == spOpen then return end
+        spOpen = on
+        spTok += 1
+        local tok = spTok
+        if on then
+            BuildChips()
+            RenderList()
+            SearchPanel.Visible = true
+            SearchPanel.Position = UDim2.new(1, -62, 0, HEADER - 6)
+            SearchPanel.GroupTransparency = 1
+            Tween(SearchPanel, 0.35, {
+                GroupTransparency = 0, Position = UDim2.new(1, -62, 0, HEADER + 2)
+            }, Enum.EasingStyle.Quint)
+        else
+            local tw = Tween(SearchPanel, 0.22, {
+                GroupTransparency = 1, Position = UDim2.new(1, -62, 0, HEADER - 6)
+            }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+            tw.Completed:Connect(function()
+                if tok == spTok and not spOpen then SearchPanel.Visible = false end
+            end)
+        end
+    end
+
+    RenderList = function()
+        for _, c in ipairs(spList:GetChildren()) do
+            if c:IsA("GuiObject") then c:Destroy() end
         end
         local total, shown = 0, 0
         for _, e in ipairs(W.Index) do
-            if e.inst and e.inst.Parent then
-                local hit = false
-                for _, s in ipairs(Texts(e.raw)) do
-                    if s ~= "" and s:lower():find(q, 1, true) then hit = true break end
+            if e.inst and e.inst.Parent and (spFilter == nil or e.tab == spFilter) then
+                local hit = spQuery == ""
+                if not hit then
+                    for _, s in ipairs(Texts(e.raw)) do
+                        if s ~= "" and s:lower():find(spQuery, 1, true) then hit = true break end
+                    end
                 end
                 if hit then
                     total += 1
-                    if shown < 40 then
+                    if shown < 60 then
                         shown += 1
                         local b = New("TextButton", {
-                            Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Card, Text = "",
-                            AutoButtonColor = false, LayoutOrder = shown
-                        }, SearchPage)
-                        Round(b, 18)
-                        Stroke(b, T.Stroke, 1, 0.3)
-                        Interact(b)
+                            Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Card2, BackgroundTransparency = 1,
+                            Text = "", AutoButtonColor = false, LayoutOrder = shown, ZIndex = 62,
+                        }, spList)
+                        Round(b, 14)
+                        if shown == 1 and spQuery ~= "" then
+                            New("UIStroke", {
+                                Color = T.Accent, Thickness = 1.2, Transparency = 0.4,
+                                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                            }, b)
+                            b.BackgroundTransparency = 0.6
+                        end
+                        local ic = New("Frame", {
+                            Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(10, 8),
+                            BackgroundColor3 = T.Card2, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 63,
+                        }, b)
+                        Round(ic, 10)
+                        New("ImageLabel", {
+                            Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(7, 7),
+                            BackgroundTransparency = 1, Image = e.tab.IconId or "", ImageColor3 = T.Dim, ZIndex = 64,
+                        }, ic)
                         Label(b, {
-                            Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 0, 16),
-                            Text = Tr(e.raw, "func"), Font = Enum.Font.GothamBold, TextSize = 12.5
+                            Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -80, 0, 16),
+                            Text = Tr(e.raw, "func"), Font = Enum.Font.GothamBold, TextSize = 12.5, ZIndex = 63,
                         })
                         local path = Tr(e.tab.Raw, "tab")
-                        if e.groupTitle then path = path .. "  >  " .. Tr(e.groupTitle, "func") end
+                        if e.groupTitle then path = path .. "  /  " .. Tr(e.groupTitle, "func") end
                         Label(b, {
-                            Position = UDim2.fromOffset(16, 25), Size = UDim2.new(1, -32, 0, 14), Text = path,
-                            TextSize = 11, TextColor3 = T.Muted
+                            Position = UDim2.fromOffset(50, 24), Size = UDim2.new(1, -80, 0, 14),
+                            Text = path, TextSize = 11, TextColor3 = T.Muted, ZIndex = 63,
                         })
-                        b.MouseEnter:Connect(function() Tween(b, 0.15, { BackgroundColor3 = T.Card2 }) end)
-                        b.MouseLeave:Connect(function() Tween(b, 0.15, { BackgroundColor3 = T.Card }) end)
-                        b.MouseButton1Click:Connect(function() GoTo(e) end)
+                        local arrow = Label(b, {
+                            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+                            Size = UDim2.fromOffset(16, 16), Text = ">", Font = Enum.Font.GothamBold, TextSize = 14,
+                            TextColor3 = T.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 63,
+                        })
+                        b.MouseEnter:Connect(function()
+                            Tween(b, 0.15, { BackgroundTransparency = 0.25 })
+                            Tween(ic, 0.2, { BackgroundColor3 = T.Accent })
+                            Tween(arrow, 0.2, { TextColor3 = T.Accent, Position = UDim2.new(1, -10, 0.5, 0) })
+                        end)
+                        b.MouseLeave:Connect(function()
+                            Tween(b, 0.15, { BackgroundTransparency = 1 })
+                            Tween(ic, 0.2, { BackgroundColor3 = T.Card2 })
+                            Tween(arrow, 0.2, { TextColor3 = T.Dim, Position = UDim2.new(1, -14, 0.5, 0) })
+                        end)
+                        Interact(b)
+                        b.MouseButton1Click:Connect(function()
+                            SetSearchOpen(false)
+                            SearchBox:ReleaseFocus()
+                            GoTo(e)
+                        end)
                     end
                 end
             end
         end
-        sHead.Text = total > 0 and (tostring(total) .. " " .. Tr("results", "ui")) or Tr("No results", "ui")
+        if total == 0 then
+            Label(spList, {
+                Size = UDim2.new(1, 0, 0, 40), Text = Tr("No results", "ui"), TextSize = 12,
+                TextColor3 = T.Muted, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 62,
+            })
+        end
+        spFoot.Text = total > 0 and (tostring(total) .. " " .. Tr("results", "ui")) or ""
     end
+    table.insert(W.LangFns, function() if spOpen then BuildChips() RenderList() end end)
+
+    SearchBox.Focused:Connect(function()
+        Tween(sbStroke, 0.15, { Color = T.Accent, Transparency = 0 })
+        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(260, 40) }, Enum.EasingStyle.Quint)
+        SetSearchOpen(true)
+    end)
+    SearchBox.FocusLost:Connect(function()
+        Tween(sbStroke, 0.15, { Color = T.Stroke, Transparency = 0.3 })
+        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(230, 40) }, Enum.EasingStyle.Quint)
+    end)
     SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
-        local q = (SearchBox.Text or ""):lower():match("^%s*(.-)%s*$")
-        if q == "" then
-            SearchPage.Visible = false
-            if W.ActiveTab then W.ActiveTab.Content.Visible = true end
+        spQuery = (SearchBox.Text or ""):lower():match("^%s*(.-)%s*$")
+        if SearchBox:IsFocused() or spQuery ~= "" then
+            if spOpen then RenderList() else SetSearchOpen(true) end
         else
-            if W.ActiveTab then W.ActiveTab.Content.Visible = false end
-            SearchPage.Visible = true
-            SearchPage.CanvasPosition = Vector2.new(0, 0)
-            Render(q)
+            SetSearchOpen(false)
         end
     end)
+    Conn(UIS.InputBegan, function(i)
+        if not spOpen then return end
+        if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
+        local p = i.Position
+        if InBox(SearchPanel, p) or InBox(SearchWrap, p) then return end
+        SearchBox:ReleaseFocus()
+        SetSearchOpen(false)
+    end)
     function W.ClearSearch()
-        if SearchBox.Text ~= "" then SearchBox.Text = "" end
+        SearchBox:ReleaseFocus()
+        SearchBox.Text = ""
+        SetSearchOpen(false)
     end
+
     local Tip = New("Frame", {
         Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = C(14, 16, 21),
         BorderSizePixel = 0, Visible = false, ZIndex = 80,
@@ -1239,6 +1409,7 @@ function Flexozy:CreateWindow(cfg)
             Tip.Visible = false
         end
     end)
+
     function W:Section(name)
         local f = New("Frame", {
             Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = NextNav()
@@ -1249,6 +1420,7 @@ function Flexozy:CreateWindow(cfg)
         })
         Loc(name, "tab", function(t) sl.Text = string.upper(t) end)
     end
+
     function W:Tab(tcfg)
         if type(tcfg) == "string" then tcfg = { Title = tcfg } end
         tcfg = tcfg or {}
@@ -1335,6 +1507,7 @@ function Flexozy:CreateWindow(cfg)
             Tween(name, 0.2, { Position = UDim2.fromOffset(52, 0) })
         end)
         btn.MouseButton1Click:Connect(function() Tab:Activate() end)
+
         function Tab:Group(gtitle, side, gopts)
             if type(side) == "table" then gopts, side = side, side.Side end
             gopts = gopts or {}
@@ -1406,7 +1579,7 @@ function Flexozy:CreateWindow(cfg)
                     IBar(arrow, 4.3, 7, 8, 1.8, T.Dim, 40)
                     IBar(arrow, 9.7, 7, 8, 1.8, T.Dim, -40)
                 end
-                Interact(gh) -- เสียงคลิก + ย่อตัวตอนกด + ริปเปิล
+                Interact(gh)
                 gh.MouseEnter:Connect(function()
                     Tween(gh, 0.15, { BackgroundTransparency = 0.25 })
                     Tween(gdot, 0.2, { Size = UDim2.fromOffset(4, 24) }, Enum.EasingStyle.Back)
@@ -1418,7 +1591,7 @@ function Flexozy:CreateWindow(cfg)
             end
             local G = { Card = card }
             local collapsed = false
-            local HEAD_H = 8 + 50 + 10 -- padding บน + หัว + padding ล่าง
+            local HEAD_H = 8 + 50 + 10
             local animTok = 0
             local function setKids(vis)
                 for _, c in ipairs(card:GetChildren()) do
@@ -1449,7 +1622,6 @@ function Flexozy:CreateWindow(cfg)
                     card.AutomaticSize = Enum.AutomaticSize.None
                     card.Size = UDim2.new(1, 0, 0, startH)
                     if v then
-                        -- หุบ: ค่อยๆ ลดความสูงลง แล้วค่อยซ่อนของข้างใน
                         local tw = Tween(card, 0.34, { Size = UDim2.new(1, 0, 0, HEAD_H) }, Enum.EasingStyle.Quint)
                         tw.Completed:Connect(function()
                             if tok ~= animTok then return end
@@ -1457,7 +1629,6 @@ function Flexozy:CreateWindow(cfg)
                             settle()
                         end)
                     else
-                        -- กาง: โชว์ของข้างใน แล้วค่อยๆ ขยายความสูงออก
                         setKids(true)
                         task.spawn(function()
                             task.wait()
@@ -1474,7 +1645,6 @@ function Flexozy:CreateWindow(cfg)
                     if collapsed and c:IsA("GuiObject") and c ~= gh then c.Visible = false end
                 end)
                 gh.MouseButton1Click:Connect(function()
-                    -- แฟลชขอบสีธีม + จุดสีบีบเด้ง
                     ghStroke.Transparency = 0.25
                     Tween(ghStroke, 0.7, { Transparency = 1 }, Enum.EasingStyle.Quad)
                     Tween(gdot, 0.1, { Size = UDim2.fromOffset(4, 30) }, Enum.EasingStyle.Quad)
@@ -1504,111 +1674,124 @@ function Flexozy:CreateWindow(cfg)
             end
 
             ---------------------------------------------------------------
-            -- TOGGLE (สวิตช์เปิด/ปิดฟังก์ชัน) แบบใหม่
+            -- TOGGLE (พร้อมชิปปุ่มลัด)
             ---------------------------------------------------------------
             function G:Toggle(...)
-                local o = Opts({ "Title", "Desc", "Default", "Callback", "Flag" }, ...)
+                local o = Opts({ "Title", "Desc", "Default", "Callback", "Flag", "Keybind" }, ...)
                 local cb = o.Callback or function() end
                 local state = o.Default == true
-                local desc = o.Desc
-                local OFFCOL = C(52, 57, 70)
-                local PW, PH, KS = 46, 24, 18
+                local PW, PH, KS = 44, 24, 18
+                local hasDesc = o.Desc ~= nil and o.Desc ~= ""
+                local hasKey = o.Keybind ~= nil and o.Keybind ~= ""
+
                 local row = New("Frame", {
-                    Size = UDim2.new(1, 0, 0, desc and 54 or 44), BackgroundColor3 = T.Card2,
-                    BackgroundTransparency = 0.72, BorderSizePixel = 0, LayoutOrder = ord()
+                    Size = UDim2.new(1, 0, 0, hasDesc and 56 or 46),
+                    BackgroundColor3 = T.Card2, BackgroundTransparency = 0.72, BorderSizePixel = 0, LayoutOrder = ord(),
                 }, card)
                 Round(row, 16)
                 local rowStroke = New("UIStroke", {
-                    Color = T.Accent, Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                    Color = T.Accent, Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, row)
+
                 local hit = New("TextButton", {
-                    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = ""
+                    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
                 }, row)
+
                 local tl = Label(row, {
-                    Position = UDim2.fromOffset(14, desc and 9 or 0), Size = UDim2.new(1, -(PW + 36), desc and 0 or 1, desc and 16 or 0),
-                    Text = "", Font = Enum.Font.GothamSemibold, TextSize = 13
+                    Position = UDim2.fromOffset(14, hasDesc and 10 or 0),
+                    Size = hasDesc and UDim2.new(1, -150, 0, 16) or UDim2.new(1, -150, 1, 0),
+                    Text = "", Font = Enum.Font.GothamSemibold, TextSize = 13, TextColor3 = T.Dim,
                 })
                 Loc(o.Title or "Toggle", "func", function(t) tl.Text = t end)
-                if desc then
+
+                if hasDesc then
                     local dl = Label(row, {
-                        Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -(PW + 36), 0, 14), Text = "",
-                        TextSize = 11, TextColor3 = T.Muted
+                        Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -150, 0, 14),
+                        Text = "", TextSize = 11, TextColor3 = T.Muted,
                     })
-                    Loc(desc, "func", function(t) dl.Text = t end)
+                    Loc(o.Desc, "func", function(t) dl.Text = t end)
                 end
+
+                if hasKey then
+                    local kc = New("Frame", {
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(PW + 24), 0.5, 0),
+                        Size = UDim2.fromOffset(26, 22), BackgroundColor3 = T.Field, BackgroundTransparency = 0.2,
+                        BorderSizePixel = 0, ZIndex = 2,
+                    }, row)
+                    Round(kc, 7)
+                    Stroke(kc, T.Stroke, 1, 0.4)
+                    Label(kc, {
+                        Size = UDim2.fromScale(1, 1), Text = o.Keybind, Font = Enum.Font.GothamBold, TextSize = 11,
+                        TextColor3 = T.Text, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3,
+                    })
+                end
+
                 local pill = New("TextButton", {
                     AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
-                    Size = UDim2.fromOffset(PW, PH), BackgroundColor3 = OFFCOL, Text = "",
-                    AutoButtonColor = false
+                    Size = UDim2.fromOffset(PW, PH), BackgroundColor3 = C(58, 62, 78),
+                    Text = "", AutoButtonColor = false, ZIndex = 2,
                 }, row)
                 Round(pill, PH / 2)
-                local pStroke = New("UIStroke", {
-                    Color = T.Stroke, Thickness = 1, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                local pillStroke = New("UIStroke", {
+                    Color = WHITE, Thickness = 1, Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, pill)
-                Interact(pill, true)
+
+                local fillOn = New("Frame", {
+                    Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1,
+                    BorderSizePixel = 0, ZIndex = 2,
+                }, pill)
+                Round(fillOn, PH / 2)
+                AccentGrad(fillOn, 0)
+
                 local knob = New("Frame", {
                     AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(KS, KS),
-                    Position = UDim2.new(0, 3, 0.5, 0), BackgroundColor3 = C(190, 194, 204), BorderSizePixel = 0
+                    Position = UDim2.new(0, 3, 0.5, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3,
                 }, pill)
-                Round(knob, KS / 2)
-                local core = New("Frame", {
-                    AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-                    Size = UDim2.fromOffset(0, 0), BackgroundColor3 = T.Accent, BorderSizePixel = 0
-                }, knob)
-                Round(core, 999)
-                local function knobX(w) return state and (PW - 3 - w) or 3 end
-                local function paint(animate)
-                    local col = state and T.Accent or OFFCOL
-                    local kcol = state and WHITE or C(190, 194, 204)
-                    local pos = UDim2.new(0, knobX(KS), 0.5, 0)
-                    local coreS = state and UDim2.fromOffset(8, 8) or UDim2.fromOffset(0, 0)
-                    local rs = state and 0.55 or 1
-                    local bg = state and 0.55 or 0.72
-                    local tc = state and T.Text or T.Dim
+                Round(knob, KS)
+                New("UIStroke", { Color = C(0, 0, 0), Transparency = 0.75, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, knob)
+                Interact(pill, true)
+
+                local function knobX(w)
+                    return UDim2.new(0, state and (PW - 3 - w) or 3, 0.5, 0)
+                end
+                local function Go(animate, obj, props, t, style)
                     if animate then
-                        Tween(pill, 0.22, { BackgroundColor3 = col })
-                        Tween(pStroke, 0.22, { Color = state and T.Accent or T.Stroke, Transparency = state and 0.5 or 0.4 })
-                        Tween(knob, 0.28, { Position = pos, BackgroundColor3 = kcol, Size = UDim2.fromOffset(KS, KS) }, Enum.EasingStyle.Back)
-                        Tween(core, 0.28, { Size = coreS }, Enum.EasingStyle.Back)
-                        Tween(rowStroke, 0.25, { Transparency = rs })
-                        Tween(row, 0.25, { BackgroundTransparency = bg })
-                        Tween(tl, 0.2, { TextColor3 = tc })
+                        Tween(obj, t, props, style)
                     else
-                        pill.BackgroundColor3 = col
-                        pStroke.Color = state and T.Accent or T.Stroke
-                        pStroke.Transparency = state and 0.5 or 0.4
-                        knob.Position = pos
-                        knob.BackgroundColor3 = kcol
-                        knob.Size = UDim2.fromOffset(KS, KS)
-                        core.Size = coreS
-                        core.BackgroundColor3 = T.Accent
-                        rowStroke.Color = T.Accent
-                        rowStroke.Transparency = rs
-                        row.BackgroundTransparency = bg
-                        tl.TextColor3 = tc
+                        for k, v in pairs(props) do obj[k] = v end
                     end
                 end
+                local function paint(animate)
+                    Go(animate, fillOn, { BackgroundTransparency = state and 0 or 1 }, 0.35)
+                    Go(animate, knob, { Position = knobX(KS), Size = UDim2.fromOffset(KS, KS) }, 0.45, Enum.EasingStyle.Back)
+                    Go(animate, rowStroke, { Transparency = state and 0.55 or 1 }, 0.3)
+                    Go(animate, row, { BackgroundTransparency = state and 0.55 or 0.72 }, 0.3)
+                    Go(animate, pillStroke, { Transparency = state and 1 or 0.92 }, 0.3)
+                    Go(animate, tl, { TextColor3 = state and T.Text or T.Dim }, 0.25)
+                end
                 Themed(function()
-                    core.BackgroundColor3 = T.Accent
                     rowStroke.Color = T.Accent
                     paint(false)
                 end)
+
                 local function squish(on)
                     local w = on and 26 or KS
-                    Tween(knob, 0.12, {
-                        Size = UDim2.fromOffset(w, KS), Position = UDim2.new(0, knobX(w), 0.5, 0)
-                    }, Enum.EasingStyle.Quad)
+                    Tween(knob, 0.14, { Size = UDim2.fromOffset(w, KS), Position = knobX(w) }, Enum.EasingStyle.Quad)
                 end
                 pill.InputBegan:Connect(function(i)
                     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then squish(true) end
                 end)
+                pill.InputEnded:Connect(function(i)
+                    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then squish(false) end
+                end)
                 pill.MouseLeave:Connect(function() squish(false) end)
-                hit.MouseEnter:Connect(function()
-                    Tween(row, 0.15, { BackgroundTransparency = state and 0.45 or 0.55 })
-                end)
-                hit.MouseLeave:Connect(function()
-                    Tween(row, 0.2, { BackgroundTransparency = state and 0.55 or 0.72 })
-                end)
+
+                local function hover(on)
+                    Tween(row, 0.18, { BackgroundTransparency = on and (state and 0.45 or 0.6) or (state and 0.55 or 0.72) })
+                end
+                hit.MouseEnter:Connect(function() hover(true) end)
+                hit.MouseLeave:Connect(function() hover(false) end)
+
                 local function set(v, silent)
                     state = v == true
                     paint(true)
@@ -1617,12 +1800,13 @@ function Flexozy:CreateWindow(cfg)
                 end
                 pill.MouseButton1Click:Connect(function() set(not state) end)
                 hit.MouseButton1Click:Connect(function() playClick() set(not state) end)
+
                 FlagReg(o.Flag, state, set)
                 return { Set = set, Get = function() return state end, Instance = row }
             end
 
             ---------------------------------------------------------------
-            -- SLIDER (หลอดเลื่อน) แบบใหม่
+            -- SLIDER
             ---------------------------------------------------------------
             function G:Slider(...)
                 local o = Opts({
@@ -1768,6 +1952,9 @@ function Flexozy:CreateWindow(cfg)
                 return { Set = set, Get = function() return val end, Instance = row }
             end
 
+            ---------------------------------------------------------------
+            -- DROPDOWN
+            ---------------------------------------------------------------
             function G:Dropdown(...)
                 local o = Opts({ "Title", "Options", "Default", "Callback", "Flag", "Multi", "Desc" }, ...)
                 local cb = o.Callback or function() end
@@ -1955,7 +2142,7 @@ function Flexozy:CreateWindow(cfg)
             end
 
             ---------------------------------------------------------------
-            -- BUTTON (ปุ่มฟังก์ชัน) แบบใหม่
+            -- BUTTON
             ---------------------------------------------------------------
             function G:Button(...)
                 local o = Opts({ "Title", "Desc", "Callback" }, ...)
@@ -1973,7 +2160,6 @@ function Flexozy:CreateWindow(cfg)
                 local bs = New("UIStroke", {
                     Color = T.Stroke, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border
                 }, b)
-                -- แสงสีธีมไล่จากซ้าย
                 local tint = New("Frame", {
                     Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Accent, BackgroundTransparency = 0.6,
                     BorderSizePixel = 0, Active = false
@@ -1999,7 +2185,6 @@ function Flexozy:CreateWindow(cfg)
                     Font = Enum.Font.GothamBold, TextSize = 13.5, TextXAlignment = Enum.TextXAlignment.Center
                 })
                 local setTl = Loc(o.Title or "Button", "func", function(t) tl.Text = t end)
-                -- ลูกศร > ด้านขวา
                 local arrow = New("Frame", {
                     AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0),
                     Size = UDim2.fromOffset(10, 14), BackgroundTransparency = 1
@@ -2041,6 +2226,7 @@ function Flexozy:CreateWindow(cfg)
                     SetDesc = function(t) if setDl then setDl(t) end end,
                 }
             end
+
             function G:Input(...)
                 local o = Opts({ "Title", "Placeholder", "Default", "Callback", "Flag", "Desc" }, ...)
                 local cb = o.Callback
@@ -2083,6 +2269,7 @@ function Flexozy:CreateWindow(cfg)
                 FlagReg(o.Flag, tb.Text, set)
                 return { Instance = row, Set = set, Get = function() return tb.Text end }
             end
+
             function G:Keybind(...)
                 local o = Opts({ "Title", "Default", "Callback", "Changed", "Flag" }, ...)
                 local key = o.Default or Enum.KeyCode.Unknown
@@ -2151,6 +2338,7 @@ function Flexozy:CreateWindow(cfg)
                 end)
                 return { Instance = row, Set = set, Get = function() return key end }
             end
+
             function G:Paragraph(...)
                 local o = Opts({ "Title", "Content" }, ...)
                 local row = New("Frame", {
@@ -2181,6 +2369,7 @@ function Flexozy:CreateWindow(cfg)
                     SetTitle = function(t) if setT then setT(t) end end,
                 }
             end
+
             function G:Code(...)
                 local o = Opts({ "Title", "Content" }, ...)
                 local box = New("Frame", {
@@ -2240,6 +2429,7 @@ function Flexozy:CreateWindow(cfg)
                 end)
                 return { Instance = box, Set = function(t) setC(t) end, Get = function() return current end }
             end
+
             function G:Progress(...)
                 local o = Opts({ "Title", "Min", "Max", "Default", "Suffix", "Percent" }, ...)
                 local min, max = o.Min or 0, o.Max or 100
@@ -2289,6 +2479,10 @@ function Flexozy:CreateWindow(cfg)
                     SetTitle = function(t) setTl(t) end
                 }
             end
+
+            ---------------------------------------------------------------
+            -- THEME PICKER (การ์ดธีมแบบ grid)
+            ---------------------------------------------------------------
             for _, nm in ipairs({
                 "Toggle", "Slider", "Dropdown", "Button", "Input", "Keybind", "Paragraph", "Code", "Progress"
             }) do
@@ -2320,450 +2514,161 @@ function Flexozy:CreateWindow(cfg)
             if t == titleOrTab or t.Title == titleOrTab then t:Activate() return end
         end
     end
-    function W:BuildHome(tab)
-        local page = tab.Content
-        local startTime = tick()
-        W:AddTranslations({
-            ["Min"] = "ต่ำสุด", ["Max"] = "สูงสุด", ["Copy ID"] = "คัดลอก ID", ["Rejoin"] = "เข้าเซิร์ฟใหม่",
-            ["ID copied"] = "คัดลอก ID แล้ว", ["Rejoining..."] = "กำลังเข้าเซิร์ฟใหม่...", ["Server"] = "เซิร์ฟเวอร์",
-        })
-        local PANEL = C(16, 20, 28)
-        local function Panel(height, order)
-            local f = New("Frame", {
-                Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = PANEL, BackgroundTransparency = 0.5,
-                BorderSizePixel = 0, LayoutOrder = order,
-            }, page)
-            Round(f, 24)
-            New("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
-            return f
-        end
-        local function Status(good, warn, bad)
-            return bad and T.Danger or (warn and T.Warn or good)
-        end
-        local hero = Panel(100, tab:_ord())
-        local glow = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, hero)
-        Round(glow, 24)
-        local glowG = New("UIGradient", {
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 1),
-            }),
-        }, glow)
-        Themed(function() glowG.Color = ColorSequence.new(T.Accent) end)
-        local av = New("ImageLabel", {
-            Position = UDim2.fromOffset(20, 22), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = T.Card2,
-            Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LP.UserId) .. "&w=150&h=150",
-        }, hero)
-        Round(av, 28)
-        local avRing = New("UIStroke", { Color = T.Accent, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, av)
-        Themed(function() avRing.Color = T.Accent end)
-        Loop(avRing, 1.8, { Transparency = 0.6 })
-        local avDot = New("Frame", {
-            Position = UDim2.fromOffset(62, 62), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = T.Ok, BorderSizePixel = 0,
-        }, hero)
-        Round(avDot, 7)
-        New("UIStroke", { Color = C(22, 26, 35), Thickness = 2 }, avDot)
-        local greet = Label(hero, {
-            Position = UDim2.fromOffset(92, 20), Size = UDim2.new(0.5, -92, 0, 14), Text = Greeting(),
-            TextSize = 12, TextColor3 = T.Muted
-        })
-        Label(hero, {
-            Position = UDim2.fromOffset(92, 36), Size = UDim2.new(0.5, -92, 0, 26), Text = LP.DisplayName,
-            Font = Enum.Font.GothamBold, TextSize = 20
-        })
-        local subL = Label(hero, {
-            Position = UDim2.fromOffset(92, 66), Size = UDim2.new(0.55, -92, 0, 14),
-            Text = "@" .. LP.Name .. "   •   " .. execText(), TextSize = 11.5, TextColor3 = T.Muted
-        })
-        table.insert(W.LangFns, function() subL.Text = "@" .. LP.Name .. "   •   " .. execText() end)
-        local clock = Label(hero, {
-            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 20),
-            Size = UDim2.fromOffset(180, 34), TextXAlignment = Enum.TextXAlignment.Right,
-            Font = Enum.Font.GothamBold, TextSize = 28
-        })
-        local date = Label(hero, {
-            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 58),
-            Size = UDim2.fromOffset(180, 14), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 12,
-            TextColor3 = T.Muted
-        })
-        local gcard = Panel(138, tab:_ord())
-        gcard.ClipsDescendants = true
-        local iconUrl = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=150&h=150"
-        local banner = New("ImageLabel", {
-            AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.7, 1),
-            BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, Image = iconUrl, ImageTransparency = 0.8
-        }, gcard)
-        Round(banner, 24)
-        New("UIGradient", {
-            Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
-        }, banner)
-        local thumb = New("ImageLabel", {
-            Position = UDim2.fromOffset(20, 25), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = T.Card2,
-            ScaleType = Enum.ScaleType.Crop, Image = iconUrl
-        }, gcard)
-        Round(thumb, 24)
-        New("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.85 }, thumb)
-        local gName = Label(gcard, {
-            Position = UDim2.fromOffset(124, 24), Size = UDim2.new(1, -270, 0, 24), Text = game.Name,
-            Font = Enum.Font.GothamBold, TextSize = 16
-        })
-        local gBy = Label(gcard, {
-            Position = UDim2.fromOffset(124, 50), Size = UDim2.new(1, -270, 0, 14), Text = "", TextSize = 11.5,
-            TextColor3 = T.Muted
-        })
-        local chipRow = New("Frame", {
-            Position = UDim2.fromOffset(124, 84), Size = UDim2.new(1, -270, 0, 28), BackgroundTransparency = 1
-        }, gcard)
-        New("UIListLayout", {
-            FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
-            VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder
-        }, chipRow)
-        local function Chip(text, order)
-            local f = New("Frame", {
-                Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.Card2,
-                BackgroundTransparency = 0.35, BorderSizePixel = 0, LayoutOrder = order
-            }, chipRow)
-            Round(f, 14)
-            New("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, f)
-            return Label(f, {
-                Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = text, TextSize = 11.5,
-                TextColor3 = T.Dim, TextTruncate = Enum.TextTruncate.None
-            })
-        end
-        Chip("ID " .. tostring(game.PlaceId), 1)
-        local chipPl = Chip("Players 0/0", 2)
-        local function SmallBtn(text, y, primary, cb)
-            local b = New("TextButton", {
-                AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, y), Size = UDim2.fromOffset(120, 34),
-                BackgroundColor3 = primary and T.Accent or T.Card2, BackgroundTransparency = primary and 0.05 or 0.35,
-                Text = "", AutoButtonColor = false, BorderSizePixel = 0
-            }, gcard)
-            Round(b, 17)
-            Interact(b)
-            local l = Label(b, {
-                Size = UDim2.fromScale(1, 1), Text = "", TextXAlignment = Enum.TextXAlignment.Center,
-                Font = Enum.Font.GothamBold, TextSize = 12.5
-            })
-            Loc(text, "func", function(t) l.Text = t end)
-            Themed(function()
-                if primary then
-                    b.BackgroundColor3 = T.Accent
-                    l.TextColor3 = Ink(T.Accent)
-                end
-            end)
-            b.MouseEnter:Connect(function() Tween(b, 0.15, { BackgroundTransparency = primary and 0 or 0.15 }) end)
-            b.MouseLeave:Connect(function() Tween(b, 0.2, { BackgroundTransparency = primary and 0.05 or 0.35 }) end)
-            b.MouseButton1Click:Connect(cb)
-            return b
-        end
-        SmallBtn("Copy ID", 28, false, function()
-            local fn = setclipboard or toclipboard
-            if fn and pcall(fn, tostring(game.PlaceId)) then
-                W:Notify({ Title = "Server", Content = "ID copied", Type = "Success", Force = true })
-            end
-        end)
-        SmallBtn("Rejoin", 72, true, function()
-            W:Notify({ Title = "Server", Content = "Rejoining...", Force = true })
-            pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, LP) end)
-        end)
-        task.spawn(function()
-            local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
-            if not gName.Parent then return end
-            local nm = ok and info and info.Name
-            if not nm or nm == "" then nm = game.Name end
-            gName.Text = nm
-            gBy.Text = "by " .. ((ok and info and info.Creator and info.Creator.Name) or "Roblox")
-        end)
-        local grid = New("Frame", {
-            Size = UDim2.new(1, 0, 0, 166), BackgroundTransparency = 1, LayoutOrder = tab:_ord()
-        }, page)
+
+    function W:ApplyTheme(th)
+        T.Accent = th.Accent
+        Canvas.BackgroundColor3 = th.Window
+        sideGrad.Color = ColorSequence.new(th.Side1, th.Side2)
+        for _, fn in ipairs(W.ThemeFns) do pcall(fn) end
+    end
+
+    local function MakeThemePicker(card, order)
+        local wrap = New("Frame", {
+            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1, LayoutOrder = order,
+        }, card)
+        New("UIPadding", {
+            PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6),
+            PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 4),
+        }, wrap)
         New("UIGridLayout", {
-            CellSize = UDim2.new(0.5, -5, 0, 78), CellPadding = UDim2.fromOffset(10, 10),
-            SortOrder = Enum.SortOrder.LayoutOrder
-        }, grid)
-        local function Stat(label, idx)
-            local c = New("Frame", {
-                BackgroundColor3 = PANEL, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = idx
-            }, grid)
-            Round(c, 20)
-            New("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, c)
-            local b = New("Frame", {
-                Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(3, 50), BorderSizePixel = 0
-            }, c)
-            Round(b, 2)
-            AccentGrad(b, 90)
-            local sn = Label(c, {
-                Position = UDim2.fromOffset(28, 12), Size = UDim2.new(1, -44, 0, 14), Text = "",
-                TextSize = 11.5, TextColor3 = T.Muted
-            })
-            Loc(label, "ui", function(t) sn.Text = t end)
-            local val = Label(c, {
-                Position = UDim2.fromOffset(28, 28), Size = UDim2.new(1, -44, 0, 26), Text = "-",
-                Font = Enum.Font.GothamBold, TextSize = 20
-            })
-            local track = New("Frame", {
-                Position = UDim2.fromOffset(28, 60), Size = UDim2.new(1, -44, 0, 4), BackgroundColor3 = WHITE,
-                BackgroundTransparency = 0.9, BorderSizePixel = 0
-            }, c)
-            Round(track, 2)
-            local fill = New("Frame", {
-                Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0
-            }, track)
-            Round(fill, 2)
-            return function(text, ratio, col)
-                val.Text = text
-                val.TextColor3 = col or T.Text
-                fill.BackgroundColor3 = col or T.Accent
-                Tween(fill, 0.25, { Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1) })
-            end
-        end
-        local setPlayers = Stat("Players", 1)
-        local setTime    = Stat("Session time", 2)
-        local setFps     = Stat("FPS", 3)
-        local setPing    = Stat("Ping", 4)
-        local perf = Panel(190, tab:_ord())
-        local pt = Label(perf, {
-            Position = UDim2.fromOffset(20, 14), Size = UDim2.new(0.5, 0, 0, 16), Text = "",
-            Font = Enum.Font.GothamBold, TextSize = 13
-        })
-        Loc("Performance (FPS)", "ui", function(t) pt.Text = t end)
-        local avgLbl = Label(perf, {
-            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 15),
-            Size = UDim2.new(0.5, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Right, Text = "",
-            TextSize = 11.5, TextColor3 = T.Dim
-        })
-        local chart = New("Frame", {
-            Position = UDim2.fromOffset(20, 46), Size = UDim2.new(1, -40, 0, 124), BackgroundTransparency = 1
-        }, perf)
-        for k = 1, 3 do
-            New("Frame", {
-                Position = UDim2.new(0, 0, k / 4, 0), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = WHITE,
-                BackgroundTransparency = 0.93, BorderSizePixel = 0
-            }, chart)
-        end
-        local N = 48
-        local bars, hist = {}, {}
-        for i = 1, N do
-            hist[i] = 0
-            local b = New("Frame", {
-                AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / N, 1, 1, 0),
-                Size = UDim2.new(1 / N, -2, 0.03, 0), BackgroundColor3 = T.Accent, BorderSizePixel = 0
-            }, chart)
-            Round(b, 3)
-            bars[i] = b
-        end
-        local avgLine = New("Frame", {
-            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 0, 1),
-            BackgroundColor3 = WHITE, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 3
-        }, chart)
-        table.insert(W.Updaters, function(fps, ping)
-            greet.Text = Tr(Greeting(), "ui")
-            clock.Text = os.date("%H:%M")
-            date.Text = os.date("%d / %m / %Y")
-            local cnt, mx = #Players:GetPlayers(), Players.MaxPlayers
-            chipPl.Text = (Tr("Players", "ui") .. " %d/%d"):format(cnt, mx)
-            setPlayers(("%d / %d"):format(cnt, mx), cnt / math.max(mx, 1), T.Text)
-            local e = math.floor(tick() - startTime)
-            setTime(("%02d:%02d:%02d"):format(math.floor(e / 3600), math.floor(e / 60) % 60, e % 60), (e % 3600) / 3600, T.Text)
-            setFps(tostring(fps), fps / 144, Status(T.Accent, fps < 45, fps < 25))
-            setPing(ping and (tostring(ping) .. " ms") or "-", ping and (1 - math.clamp(ping / 300, 0, 1)) or 0,
-                Status(T.Accent, ping and ping > 90, ping and ping > 150))
-            table.remove(hist, 1)
-            table.insert(hist, fps)
-            local sum, cntv, lo, hi = 0, 0, math.huge, 0
-            for _, v in ipairs(hist) do
-                if v > 0 then
-                    sum += v
-                    cntv += 1
-                    if v < lo then lo = v end
-                    if v > hi then hi = v end
-                end
-            end
-            local avg = cntv > 0 and sum / cntv or 0
-            if lo == math.huge then lo = 0 end
-            local top = math.max(60, hi)
-            avgLbl.Text = ("%s %d   •   %s %d   •   %s %d"):format(Tr("Avg", "ui"), math.floor(avg + 0.5), Tr("Min", "ui"), lo, Tr("Max", "ui"), hi)
-            avgLine.Position = UDim2.new(0, 0, 1 - math.clamp(avg / top, 0.03, 1), 0)
-            for i, b in ipairs(bars) do
-                b.Size = UDim2.new(1 / N, -2, math.clamp(hist[i] / top, 0.03, 1), 0)
-                b.BackgroundColor3 = (hist[i] > 0 and hist[i] < 30) and T.Danger or T.Accent
-                b.BackgroundTransparency = 0.6 * (1 - i / N)
-            end
-        end)
-    end
-    function W:BuildDiscord(tab, dcfg)
-        dcfg = type(dcfg) == "table" and dcfg or {}
-        -- ล็อกลิงก์ Discord: ใช้ DISCORD_INVITE เสมอ ไม่สนค่าที่ส่งเข้ามา
-        local code = DISCORD_INVITE:match("[^/]+$")
-        if not code then return end
-        local interval = math.max(tonumber(dcfg.Refresh) or 60, 30)
-        local link = "https://discord.gg/" .. code
-        W:AddTranslations({
-            ["Online"] = "ออนไลน์", ["Offline"] = "ออฟไลน์", ["Members"] = "สมาชิก", ["Join"] = "เข้าร่วม",
-            ["Updated"] = "อัปเดต", ["Discord unavailable"] = "ดึงข้อมูล Discord ไม่ได้",
-            ["Invite link copied"] = "คัดลอกลิงก์เชิญแล้ว", ["Opening in Discord"] = "กำลังเปิดใน Discord",
-        })
-        local card = New("Frame", {
-            Size = UDim2.new(1, 0, 0, 134), BackgroundColor3 = T.Card, BackgroundTransparency = 0.3, BorderSizePixel = 0,
-            ClipsDescendants = true, LayoutOrder = tab:_ord(),
-        }, tab.Content)
-        Round(card, 24)
-        Stroke(card, T.Stroke, 1, 0.3)
-        local iconHost = New("Frame", {
-            Position = UDim2.fromOffset(18, 16), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = T.Card2,
-            BorderSizePixel = 0
-        }, card)
-        Round(iconHost, 30)
-        local initial = Label(iconHost, {
-            Size = UDim2.fromScale(1, 1), Text = "D", Font = Enum.Font.GothamBold, TextSize = 22,
-            TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.Dim
-        })
-        local nameL = Label(card, {
-            Position = UDim2.fromOffset(92, 22), Size = UDim2.new(1, -204, 0, 20), Text = "Discord",
-            Font = Enum.Font.GothamBold, TextSize = 14
-        })
-        Label(card, {
-            Position = UDim2.fromOffset(92, 44), Size = UDim2.new(1, -204, 0, 14),
-            Text = "discord.gg/" .. code, TextSize = 11.5, TextColor3 = T.Muted
-        })
-        local joinB = New("TextButton", {
-            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 18), Size = UDim2.fromOffset(88, 30),
-            BorderSizePixel = 0, Text = "", AutoButtonColor = false,
-        }, card)
-        Round(joinB, 15)
-        AccentGrad(joinB, 90)
-        Interact(joinB)
-        local jl = Label(joinB, {
-            Size = UDim2.fromScale(1, 1), Text = "", TextXAlignment = Enum.TextXAlignment.Center,
-            Font = Enum.Font.GothamBold, TextSize = 12.5, TextColor3 = WHITE
-        })
-        Themed(function() jl.TextColor3 = Ink(T.Accent) end)
-        Loc("Join", "func", function(t) jl.Text = t end)
-        local row = New("Frame", {
-            Position = UDim2.fromOffset(18, 88), Size = UDim2.new(1, -36, 0, 16), BackgroundTransparency = 1
-        }, card)
-        New("UIListLayout", {
-            FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 16),
-            VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder
-        }, row)
-        local function stat(order)
-            return Label(row, {
-                Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true,
-                TextSize = 12, TextColor3 = T.Dim, TextTruncate = Enum.TextTruncate.None, LayoutOrder = order,
-            })
-        end
-        local lOn, lOff, lAll = stat(1), stat(2), stat(3)
-        local lUp = Label(card, {
-            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 88),
-            Size = UDim2.fromOffset(90, 16), TextXAlignment = Enum.TextXAlignment.Right, Text = "",
-            TextSize = 10.5, TextColor3 = T.Muted
-        })
-        local track = New("Frame", {
-            Position = UDim2.fromOffset(18, 114), Size = UDim2.new(1, -36, 0, 6), BackgroundColor3 = T.Card2,
-            BorderSizePixel = 0
-        }, card)
-        Round(track, 3)
-        local fill = New("Frame", {
-            Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Ok, BorderSizePixel = 0
-        }, track)
-        Round(fill, 3)
-        local info, failed, iconShown = nil, false, nil
-        local function fmt(n)
-            local s = tostring(math.floor(tonumber(n) or 0))
-            local r = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-            return (r:gsub("^,", ""))
-        end
-        local function render()
-            if info then
-                local ok, off, dim = Hex(T.Ok), Hex(T.Muted), Hex(T.Dim)
-                lOn.Text  = ('<font color="%s">●</font> %s <b>%s</b>'):format(ok, Tr("Online", "func"), fmt(info.online))
-                lOff.Text = ('<font color="%s">●</font> %s <b>%s</b>'):format(off, Tr("Offline", "func"), fmt(math.max(info.total - info.online, 0)))
-                lAll.Text = ('<font color="%s">●</font> %s <b>%s</b>'):format(dim, Tr("Members", "func"), fmt(info.total))
-                lUp.Text = Tr("Updated", "func") .. " " .. info.at
-                nameL.Text = info.name
-                local r = info.total > 0 and math.clamp(info.online / info.total, 0, 1) or 0
-                Tween(fill, 0.5, { Size = UDim2.fromScale(r, 1) })
-            elseif failed then
-                lOn.Text, lOff.Text, lAll.Text, lUp.Text = Tr("Discord unavailable", "func"), "", "", ""
-            else
-                lOn.Text, lOff.Text, lAll.Text, lUp.Text = "Loading...", "", "", ""
-            end
-        end
-        render()
-        table.insert(W.LangFns, render)
-        Themed(function() Tween(fill, 0.01, { BackgroundColor3 = T.Ok }) end)
-        local function httpGet(url)
-            local ok, body = pcall(function() return game:HttpGet(url) end)
-            if ok and type(body) == "string" and body ~= "" then return body end
-            local req = (syn and syn.request) or http_request or request or (fluxus and fluxus.request)
-            if req then
-                local ok2, res = pcall(req, { Url = url, Method = "GET" })
-                if ok2 and type(res) == "table" and res.Body and (res.StatusCode or 200) < 400 then return res.Body end
-            end
-        end
-        local function refresh()
-            local body = httpGet("https://discord.com/api/v10/invites/" .. code .. "?with_counts=true")
-            local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
-            if ok and type(data) == "table" and type(data.guild) == "table" then
-                local g, p = data.guild, (type(data.profile) == "table" and data.profile or {})
-                info = {
-                    name = g.name or "Discord",
-                    online = tonumber(data.approximate_presence_count) or tonumber(p.online_count) or 0,
-                    total = tonumber(data.approximate_member_count) or tonumber(p.member_count) or 0,
-                    at = os.date("%H:%M"),
-                }
-                failed = false
-                if g.id and g.icon and iconShown ~= g.icon then
-                    iconShown = g.icon
-                    ApplyLogo(iconHost, function() initial.Visible = false end,
-                        ("https://cdn.discordapp.com/icons/%s/%s.png?size=128"):format(g.id, g.icon), 0)
-                end
-            else
-                failed = info == nil
-            end
-        end
-        task.spawn(function()
-            while card.Parent and not W.Unloaded do
-                refresh()
-                render()
-                task.wait(failed and 15 or interval)
-            end
-        end)
-        joinB.MouseButton1Click:Connect(function()
-            task.spawn(function()
-                local req = (syn and syn.request) or http_request or request or (fluxus and fluxus.request)
-                local opened = false
-                if req then
-                    opened = pcall(function()
-                        local r = req({
-                            Url = "http://127.0.0.1:6463/rpc?v=1", Method = "POST",
-                            Headers = {
-                                ["Content-Type"] = "application/json", Origin = "https://discord.com"
-                            },
-                            Body = HttpService:JSONEncode({
-                                cmd = "INVITE_BROWSER", args = { code = code },
-                                nonce = HttpService:GenerateGUID(false)
-                            }),
-                        })
-                        if type(r) == "table" and r.StatusCode and r.StatusCode >= 400 then error("rpc failed") end
-                    end)
-                end
-                if opened then
-                    W:Notify({
-                        Title = "Discord", Content = "Opening in Discord", Type = "Success", Force = true
-                    })
-                    return
-                end
-                local fn = setclipboard or toclipboard
-                if fn and pcall(fn, link) then
-                    W:Notify({
-                        Title = "Discord", Content = "Invite link copied", Type = "Success", Force = true
-                    })
+            CellSize = UDim2.new(0.333, -6, 0, 96),
+            CellPadding = UDim2.fromOffset(8, 8),
+            FillDirectionMaxCells = 3,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, wrap)
+
+        local items = {}
+        local selIdx = DEFAULT_THEME
+
+        local function paint(animate)
+            for i, it in ipairs(items) do
+                local on = i == selIdx
+                if animate then
+                    Tween(it.stroke, 0.2, { Transparency = on and 0 or 1 })
+                    Tween(it.btn, 0.2, { BackgroundTransparency = on and 0.15 or 0.45 })
                 else
-                    W:Notify({ Title = "Discord", Content = link, Force = true, Duration = 6 })
+                    it.stroke.Transparency = on and 0 or 1
+                    it.btn.BackgroundTransparency = on and 0.15 or 0.45
                 end
+                it.check.Visible = on
+            end
+        end
+
+        local function set(i, silent)
+            i = math.clamp(math.floor(tonumber(i) or DEFAULT_THEME), 1, #THEMES)
+            selIdx = i
+            W:ApplyTheme(THEMES[i])
+            paint(true)
+            FlagSet("UI.Theme", i)
+        end
+
+        for i, th in ipairs(THEMES) do
+            local btn = New("TextButton", {
+                BackgroundColor3 = T.Card, BackgroundTransparency = 0.45, Text = "",
+                AutoButtonColor = false, LayoutOrder = i,
+            }, wrap)
+            Round(btn, 16)
+            local stroke = New("UIStroke", {
+                Color = T.Accent, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+            }, btn)
+
+            local prev = New("Frame", {
+                Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 64),
+                BackgroundColor3 = th.Window, BorderSizePixel = 0,
+            }, btn)
+            Round(prev, 11)
+            New("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, prev)
+
+            local pDot = New("Frame", {
+                Position = UDim2.fromOffset(8, 9), Size = UDim2.fromOffset(7, 7),
+                BackgroundColor3 = th.Accent, BorderSizePixel = 0,
+            }, prev)
+            Round(pDot, 4)
+            local pL1 = New("Frame", {
+                Position = UDim2.fromOffset(20, 10), Size = UDim2.fromOffset(38, 4),
+                BackgroundColor3 = WHITE, BackgroundTransparency = 0.7, BorderSizePixel = 0,
+            }, prev)
+            Round(pL1, 2)
+            local pL2 = New("Frame", {
+                Position = UDim2.fromOffset(20, 17), Size = UDim2.fromOffset(24, 3),
+                BackgroundColor3 = WHITE, BackgroundTransparency = 0.86, BorderSizePixel = 0,
+            }, prev)
+            Round(pL2, 2)
+            local pChip = New("Frame", {
+                AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
+                Size = UDim2.fromOffset(18, 9), BackgroundColor3 = th.Accent, BorderSizePixel = 0,
+            }, prev)
+            Round(pChip, 5)
+
+            local pTrack = New("Frame", {
+                Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -16, 0, 4),
+                BackgroundColor3 = WHITE, BackgroundTransparency = 0.85, BorderSizePixel = 0,
+            }, prev)
+            Round(pTrack, 2)
+            local pFill = New("Frame", {
+                Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = th.Accent, BorderSizePixel = 0,
+            }, pTrack)
+            Round(pFill, 2)
+            local pKnob = New("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.6, 0.5),
+                Size = UDim2.fromOffset(8, 8), BackgroundColor3 = WHITE, BorderSizePixel = 0,
+            }, pTrack)
+            Round(pKnob, 4)
+
+            local pSwitch = New("Frame", {
+                Position = UDim2.fromOffset(8, 48), Size = UDim2.fromOffset(22, 9),
+                BackgroundColor3 = th.Accent, BorderSizePixel = 0,
+            }, prev)
+            Round(pSwitch, 5)
+            local pSwKnob = New("Frame", {
+                AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0),
+                Size = UDim2.fromOffset(6, 6), BackgroundColor3 = WHITE, BorderSizePixel = 0,
+            }, pSwitch)
+            Round(pSwKnob, 3)
+
+            local nameLbl = Label(btn, {
+                Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -44, 0, 16),
+                Text = "", Font = Enum.Font.GothamSemibold, TextSize = 12, TextColor3 = T.Dim,
+            })
+            Loc(th.Name, "func", function(t) nameLbl.Text = t end)
+
+            local check = New("Frame", {
+                AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0, 82),
+                Size = UDim2.fromOffset(16, 16), BackgroundColor3 = T.Accent, BorderSizePixel = 0, Visible = false,
+            }, btn)
+            Round(check, 8)
+            IBar(check, 6.5, 8.5, 4.5, 1.5, WHITE, 45)
+            IBar(check, 8.5, 7.5, 7, 1.5, WHITE, -50)
+
+            btn.MouseEnter:Connect(function()
+                if selIdx ~= i then Tween(btn, 0.15, { BackgroundTransparency = 0.3 }) end
             end)
+            btn.MouseLeave:Connect(function()
+                if selIdx ~= i then Tween(btn, 0.15, { BackgroundTransparency = 0.45 }) end
+            end)
+            Interact(btn)
+            btn.MouseButton1Click:Connect(function()
+                if selIdx == i then return end
+                set(i)
+            end)
+
+            items[i] = { btn = btn, stroke = stroke, check = check }
+        end
+
+        Themed(function()
+            for _, it in ipairs(items) do
+                it.stroke.Color = T.Accent
+                it.check.BackgroundColor3 = T.Accent
+            end
         end)
+
+        FlagReg("UI.Theme", selIdx, set)
+        set(selIdx, true)
+        paint(false)
+        return wrap
     end
+
     function W:BuildSettings(tab)
         local ap = tab:Group("Appearance", "Left")
         ap:Slider({
@@ -2781,14 +2686,12 @@ function Flexozy:CreateWindow(cfg)
             Title = "Auto-fit to screen", Desc = "Shrink UI automatically on small screens", Default = true, Flag = "UI.AutoFit",
             Callback = function(v) W.AutoFit = v W:Rescale() end,
         })
-        ap:Dropdown({
-            Title = "Accent color", Options = Flexozy.AccentNames, Default = W.AccentName, Flag = "UI.Accent",
-            Callback = function(v) W:SetAccent(v) end,
-        })
         ap:Slider({
             Title = "Window opacity", Min = 40, Max = 100, Step = 1, Default = 70, Suffix = "%", Flag = "UI.Opacity",
             Callback = function(v) W:SetOpacity(v / 100) end,
         })
+        MakeThemePicker(ap.Card, 50)
+
         local lg = tab:Group("Language", "Left")
         lg:Dropdown({
             Title = "Language", Options = { "English", "ไทย" }, Default = W.Lang == "TH" and "ไทย" or "English", Flag = "UI.Lang",
@@ -2909,6 +2812,7 @@ function Flexozy:CreateWindow(cfg)
             end,
         })
     end
+
     local toastHost = New("Frame", {
         AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24),
         Size = UDim2.fromOffset(320, 400), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50,
@@ -2975,6 +2879,7 @@ function Flexozy:CreateWindow(cfg)
             end)
         end)
     end
+
     function W:SetUIScale(p)
         p = math.clamp(tonumber(p) or 1, 0.25, 3)
         W.UserScale = p
@@ -2992,14 +2897,14 @@ function Flexozy:CreateWindow(cfg)
         T.Accent = col
         W.AccentName = nm or "Custom"
         for _, fn in ipairs(W.ThemeFns) do pcall(fn) end
-        if nm and W.Setters["UI.Accent"] then pcall(W.Setters["UI.Accent"], nm, true) end
     end
     function W:SetOpacity(o)
         o = math.clamp(tonumber(o) or 1, 0.2, 1)
         Canvas.BackgroundTransparency = 1 - o
         SideBg.BackgroundTransparency = math.clamp(0.35 + (1 - o) * 0.5, 0, 1)
     end
-    local ResizeGlow, dragPill -- ประกาศล่วงหน้า (สร้างจริงด้านล่าง) ใช้ตอนเฟดเปิด/ปิด
+
+    local ResizeGlow, dragPill
     local function Shift(p, dy)
         return UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset + dy)
     end
@@ -3012,7 +2917,6 @@ function Flexozy:CreateWindow(cfg)
         W._tok = (W._tok or 0) + 1
         local tok = W._tok
         if show then
-            -- เปิด: เฟดเข้า + เลื่อนขึ้น + ขยายเด้งนิดๆ
             local base = W._basePos or Main.Position
             W._basePos = nil
             Main.Position = Shift(base, 30)
@@ -3027,7 +2931,7 @@ function Flexozy:CreateWindow(cfg)
             if dragPill then Tween(dragPill, 0.5, { BackgroundTransparency = 0.68 }) end
             Tween(Scale, 0.5, { Scale = target }, Enum.EasingStyle.Back)
         else
-            -- ปิด: เฟดออก + เลื่อนลง + ย่อลง
+            SetSearchOpen(false)
             SetProfile(false)
             W._ddOpen = nil
             Tip.Visible = false
@@ -3058,6 +2962,7 @@ function Flexozy:CreateWindow(cfg)
         Tween(Canvas, 0.6, { GroupTransparency = 0 }, Enum.EasingStyle.Quint)
         Tween(Scale, 0.6, { Scale = t }, Enum.EasingStyle.Back)
     end
+
     local collapsed, savedPos = false, nil
     local function VP()
         local cam = workspace.CurrentCamera
@@ -3102,6 +3007,7 @@ function Flexozy:CreateWindow(cfg)
             lastHeaderClick = now
         end
     end)
+
     local CORNER_ASSET = "rbxassetid://120997033468887"
     local GLOW_IDLE, GLOW_HOVER = 0.8, 0.35
     local MIN_SIZE = Vector2.new(600, 380)
@@ -3176,6 +3082,7 @@ function Flexozy:CreateWindow(cfg)
     Conn(Main:GetPropertyChangedSignal("Size"), function()
         ResizeHandle.Visible = not (W.Maximized or collapsed)
     end)
+
     local barResizing, bStart, bSize = false, nil, nil
     local DragBar = New("TextButton", {
         AnchorPoint = Vector2.new(0.5, 0),
@@ -3240,6 +3147,7 @@ function Flexozy:CreateWindow(cfg)
     Conn(Main:GetPropertyChangedSignal("Size"), function()
         DragBar.Visible = not (W.Maximized or collapsed)
     end)
+
     function W:Unload()
         if W.Unloaded then return end
         W.Unloaded = true
@@ -3257,6 +3165,7 @@ function Flexozy:CreateWindow(cfg)
         if Gui then Gui:Destroy() end
     end
     W.Destroy = W.Unload
+
     local PILL_W, PILL_H = 240, 40
     local MID = PILL_H / 2
     local pill = New("TextButton", {
@@ -3352,6 +3261,7 @@ function Flexozy:CreateWindow(cfg)
         W:Toggle()
     end)
     W._syncPill()
+
     local frames, acc = 0, 0
     Conn(RunService.Heartbeat, function(dt)
         frames += 1
@@ -3374,6 +3284,7 @@ function Flexozy:CreateWindow(cfg)
             for _, fn in ipairs(W.Updaters) do pcall(fn, fps, ping) end
         end
     end)
+
     function W:CheckUpdate(url, current)
         url = url or cfg.UpdateUrl
         if not url or url == "" then return end
@@ -3396,13 +3307,16 @@ function Flexozy:CreateWindow(cfg)
         end)
     end
     if cfg.UpdateUrl then W:CheckUpdate(cfg.UpdateUrl) end
+
     Conn(UIS.InputBegan, function(i, gpe)
         if gpe or W.Listening then return end
         if i.UserInputType == Enum.UserInputType.Keyboard and W.Key ~= Enum.KeyCode.Unknown and i.KeyCode == W.Key then
             W:Toggle()
         end
     end)
+
     return W
 end
+
 pcall(function() if getgenv then getgenv().Flexozy = Flexozy end end)
 return Flexozy
