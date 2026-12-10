@@ -1051,59 +1051,13 @@ function Flexozy:CreateWindow(cfg)
         badgeLbl.TextColor3 = T.Accent:Lerp(WHITE, 0.4)
     end)
     local MAP_NAME_W = 110
-    local BANNER_W, BANNER_H = 64, 36
-
-    -- ===== แบนเนอร์แมพ (สลับไปเรื่อย ๆ + แสดงจำนวน) =====
-    local bannerFrame = New("TextButton", {
-        Size = UDim2.fromOffset(BANNER_W, BANNER_H), LayoutOrder = 4, Text = "", AutoButtonColor = false,
-        BackgroundColor3 = T.Card2, BorderSizePixel = 0, ClipsDescendants = true,
-    }, brow)
-    Round(bannerFrame, 8)
-    local function mkBannerImg()
-        local il = New("ImageLabel", {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "",
-            ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1,
-        }, bannerFrame)
-        Round(il, 8)
-        return il
+    -- ===== ข้อมูลแบนเนอร์แมพ (ใช้ร่วมกับหน้า Home) =====
+    W.Banners = { "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=256&h=256" }
+    W._bannerCbs = {}
+    function W:OnBanners(fn)
+        table.insert(W._bannerCbs, fn)
+        fn(W.Banners)
     end
-    local imgA, imgB = mkBannerImg(), mkBannerImg()
-    local countPill = New("Frame", {
-        AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3), Size = UDim2.fromOffset(0, 13),
-        AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35,
-        BorderSizePixel = 0, ZIndex = 5,
-    }, bannerFrame)
-    Round(countPill, 6)
-    New("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }, countPill)
-    local countLbl = Label(countPill, {
-        Size = UDim2.fromOffset(0, 13), AutomaticSize = Enum.AutomaticSize.X, Text = "1/1",
-        Font = Enum.Font.GothamBold, TextSize = 9, TextTruncate = Enum.TextTruncate.None,
-        TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6,
-    })
-    -- เริ่มต้นใช้ไอคอนเกมก่อน แล้วค่อยแทนด้วยแบนเนอร์จริงเมื่อโหลดมาได้
-    local banners = { "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=256&h=256" }
-    local bIdx, bFront, bTok = 0, imgA, 0
-    local function showBanner(i, instant)
-        if not bannerFrame.Parent then return end
-        local n = #banners
-        if n == 0 then return end
-        bIdx = ((i - 1) % n) + 1
-        local old = bFront
-        local nxt = (old == imgA) and imgB or imgA
-        nxt.Image = banners[bIdx]
-        nxt.ZIndex, old.ZIndex = 2, 1
-        nxt.ImageTransparency = 1
-        local d = instant and 0 or 0.6
-        Tween(nxt, d, { ImageTransparency = 0 })
-        Tween(old, d, { ImageTransparency = 1 })
-        bFront = nxt
-        countLbl.Text = bIdx .. "/" .. n
-    end
-    showBanner(1, true)
-    bannerFrame.MouseButton1Click:Connect(function()
-        bTok += 1
-        showBanner(bIdx + 1)
-    end)
     task.spawn(function()
         local function get(url)
             local ok, body = pcall(function() return game:HttpGet(url) end)
@@ -1126,21 +1080,14 @@ function Flexozy:CreateWindow(cfg)
             end
         end
         if #list == 0 then return end
-        banners = list
-        bTok += 1
-        showBanner(1)
+        W.Banners = list
+        for _, fn in ipairs(W._bannerCbs) do pcall(fn, list) end
     end)
-    task.spawn(function()
-        while Gui.Parent do
-            local tok = bTok
-            task.wait(4)
-            if Gui.Parent and tok == bTok and #banners > 1 then showBanner(bIdx + 1) end
-        end
-    end)
+
 
     -- ===== บล็อกข้อความ: ชื่อแมพ + Executor (พร้อมโลโก้) =====
     local infoBlock = New("Frame", {
-        Size = UDim2.fromOffset(MAP_NAME_W, BANNER_H + 4), BackgroundTransparency = 1, LayoutOrder = 5,
+        Size = UDim2.fromOffset(MAP_NAME_W, 40), BackgroundTransparency = 1, LayoutOrder = 4,
     }, brow)
     local nameClip = New("Frame", {
         Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(MAP_NAME_W, 18),
@@ -4765,6 +4712,58 @@ function Flexozy:CreateWindow(cfg)
         }, hf)
         Round(gicon, 14)
         local info = New("Frame", { Position = UDim2.fromOffset(144, 0), Size = UDim2.new(1, -144, 1, 0), BackgroundTransparency = 1 }, hf)
+
+        -- แบนเนอร์แมพ (ค่อย ๆ สลับ ถ้ามีหลายรูป)
+        do
+            local bn = New("Frame", {
+                Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Card2, BorderSizePixel = 0,
+                ClipsDescendants = true, ZIndex = 0,
+            }, info)
+            Round(bn, 14)
+            local function mk()
+                local il = New("ImageLabel", {
+                    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "",
+                    ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1, ZIndex = 0,
+                }, bn)
+                Round(il, 14)
+                return il
+            end
+            local bA, bB = mk(), mk()
+            local shade = New("Frame", {
+                Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BorderSizePixel = 0, ZIndex = 2,
+            }, bn)
+            Round(shade, 14)
+            New("UIGradient", {
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.65),
+                }),
+            }, shade)
+            local list, idx, front, tok = W.Banners, 0, bA, 0
+            local function show(i, instant)
+                if not bn.Parent or #list == 0 then return end
+                idx = ((i - 1) % #list) + 1
+                local old, nxt = front, (front == bA) and bB or bA
+                nxt.Image = list[idx]
+                nxt.ImageTransparency = 1
+                nxt.ZIndex, old.ZIndex = 1, 0
+                local d = instant and 0 or 1.2
+                Tween(nxt, d, { ImageTransparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+                Tween(old, d, { ImageTransparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+                front = nxt
+            end
+            W:OnBanners(function(l)
+                list = l
+                tok += 1
+                show(1, front.Image == "")
+            end)
+            task.spawn(function()
+                while Gui.Parent and bn.Parent do
+                    local t = tok
+                    task.wait(5)
+                    if Gui.Parent and t == tok and #list > 1 then show(idx + 1) end
+                end
+            end)
+        end
         local cg = Label(info, { Size = UDim2.new(1, 0, 0, 14), Text = "", TextSize = 11, TextColor3 = T.Muted })
         Loc("Current game", "ui", function(t) cg.Text = t end)
         Label(info, {
