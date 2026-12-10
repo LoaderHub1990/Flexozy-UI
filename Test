@@ -584,8 +584,8 @@ function Flexozy:CreateWindow(cfg)
     size = Vector2.new(math.max(size.X, 600), math.max(size.Y, 380))
     local HEADER = 60
     local SIDE_W = 232
-    local NAV_TOP = 54
-    local FOOT_H = 24
+    local NAV_TOP = 12
+    local FOOT_H = 0
     local TITLE_H = 44
     local startAccent, startName = ToColor(cfg.Accent or "Violet")
     T.Accent = startAccent or Flexozy.Accents.Violet
@@ -1074,20 +1074,6 @@ function Flexozy:CreateWindow(cfg)
         local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
         if ok and info and info.Name and info.Name ~= "" then setMapName(info.Name) end
     end)
-    local NavSearch = New("Frame", {
-        Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 34),
-        BackgroundColor3 = T.Field, BackgroundTransparency = 0.3, BorderSizePixel = 0,
-    }, Sidebar)
-    Round(NavSearch, 12)
-    Stroke(NavSearch, T.Stroke, 1, 0.4)
-    IRing(NavSearch, 12, 10, 11, 11, 6, T.Muted, 1.4)
-    IBar(NavSearch, 25, 22, 5, 1.5, T.Muted, 45)
-    local NavBox = New("TextBox", {
-        Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -44, 1, 0), BackgroundTransparency = 1,
-        Text = "", PlaceholderText = "", PlaceholderColor3 = T.Muted, Font = Enum.Font.GothamMedium, TextSize = 12.5,
-        TextColor3 = T.Text, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
-    }, NavSearch)
-    Loc("Search...", "ui", function(t) NavBox.PlaceholderText = t end)
     local Nav = New("ScrollingFrame", {
         Position = UDim2.fromOffset(10, NAV_TOP), Size = UDim2.new(1, -20, 1, -NAV_TOP - 84),
         BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
@@ -1238,7 +1224,7 @@ function Flexozy:CreateWindow(cfg)
 
     local StatusBar = New("Frame", {
         AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, FOOT_H),
-        BackgroundColor3 = BLACK, BackgroundTransparency = 0.7, BorderSizePixel = 0, ZIndex = 3,
+        BackgroundColor3 = BLACK, BackgroundTransparency = 0.7, BorderSizePixel = 0, ZIndex = 3, Visible = false,
     }, Canvas)
     New("Frame", {
         Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 0.92,
@@ -1565,12 +1551,14 @@ function Flexozy:CreateWindow(cfg)
 
     SearchBox.Focused:Connect(function()
         Tween(sbStroke, 0.15, { Color = T.Accent, Transparency = 0 })
-        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(260, 40) }, Enum.EasingStyle.Quint)
+        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(260, 36) }, Enum.EasingStyle.Quint)
+        Tween(LangBtn, 0.25, { Position = UDim2.new(1, -(62 + 260 + 8), 0, (HEADER - 36) / 2) }, Enum.EasingStyle.Quint)
         SetSearchOpen(true)
     end)
     SearchBox.FocusLost:Connect(function()
         Tween(sbStroke, 0.15, { Color = T.Stroke, Transparency = 0.3 })
-        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(230, 40) }, Enum.EasingStyle.Quint)
+        Tween(SearchWrap, 0.25, { Size = UDim2.fromOffset(200, 36) }, Enum.EasingStyle.Quint)
+        Tween(LangBtn, 0.25, { Position = UDim2.new(1, -(62 + 200 + 8), 0, (HEADER - 36) / 2) }, Enum.EasingStyle.Quint)
     end)
     SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
         spQuery = (SearchBox.Text or ""):lower():match("^%s*(.-)%s*$")
@@ -4371,15 +4359,6 @@ function Flexozy:CreateWindow(cfg)
         if i.UserInputType == Enum.UserInputType.Keyboard and W.Key ~= Enum.KeyCode.Unknown and i.KeyCode == W.Key then
             W:Toggle()
         end
-    end)
-
-    NavBox:GetPropertyChangedSignal("Text"):Connect(function()
-        local q = NavBox.Text:lower()
-        for _, t in ipairs(W.Tabs) do
-            local nm = (Tr(t.Raw, "tab") .. " " .. tostring(t.Title)):lower()
-            t.Button.Visible = q == "" or nm:find(q, 1, true) ~= nil
-        end
-        for _, s in ipairs(W.Sections) do s.Visible = q == "" end
     end)
 
     return W
