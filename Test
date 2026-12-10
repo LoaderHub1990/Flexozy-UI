@@ -97,7 +97,7 @@ local T = {
 
 local THEMES = {
     { Name = { EN = "Midnight", TH = "รูปตอนเที่ยงคืน" },     Accent = C(96, 165, 250),  Window = C(18, 22, 34),  Side1 = C(24, 30, 46),  Side2 = C(9, 11, 18) },
-    { Name = { EN = "Violet", TH = "มะเดื่อฟ้า" },          Accent = C(124, 92, 255),  Window = C(28, 32, 42),  Side1 = C(22, 27, 40),  Side2 = C(8, 10, 16) },
+    { Name = { EN = "Violet", TH = "มะเดื่อฟ้า" },          Accent = C(178, 134, 255), Window = C(24, 25, 31),  Side1 = C(21, 22, 28),  Side2 = C(9, 10, 14) },
     { Name = { EN = "Blackberry", TH = "แบล็กเบอร์รี่" }, Accent = C(168, 85, 247),  Window = C(24, 18, 34),  Side1 = C(34, 24, 48),  Side2 = C(10, 7, 16) },
     { Name = { EN = "Blueberry", TH = "บลูเบอร์รี่" },    Accent = C(59, 130, 246),  Window = C(20, 26, 44),  Side1 = C(26, 36, 64),  Side2 = C(9, 12, 24) },
     { Name = { EN = "Ocean", TH = "มหาสมุทร" },           Accent = C(6, 182, 212),   Window = C(16, 30, 38),  Side1 = C(20, 44, 54),  Side2 = C(7, 14, 18) },
@@ -3873,19 +3873,25 @@ function Flexozy:CreateWindow(cfg)
             Name = "PinModalBack", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BackgroundTransparency = 0.5,
             Text = "", AutoButtonColor = false, Visible = false, ZIndex = 80, BorderSizePixel = 0,
         }, Canvas)
-        local M = New("CanvasGroup", {
+        local M = New("Frame", {
             Name = "PinModal", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.new(0.82, 0, 0, 450), BackgroundColor3 = WHITE, BorderSizePixel = 0, Visible = false, ZIndex = 81,
-            GroupTransparency = 1,
+            Size = UDim2.new(0.82, 0, 0, 450), BackgroundColor3 = C(21, 20, 29), BackgroundTransparency = 0.02,
+            BorderSizePixel = 0, Visible = false, ZIndex = 81,
         }, Canvas)
         local mScale = New("UIScale", { Scale = 0.9 }, M)
         New("UISizeConstraint", { MaxSize = Vector2.new(720, 470), MinSize = Vector2.new(500, 420) }, M)
         Round(M, 20)
-        local mg = New("UIGradient", { Rotation = 90 }, M)
-        Themed(function()
-            mg.Color = ColorSequence.new(T.Accent:Lerp(BLACK, 0.55), T.Accent:Lerp(BLACK, 0.88))
-        end)
-        Stroke(M, T.Accent, 1, 0.55)
+        -- แสงม่วงนุ่มๆ ด้านบนตามภาพอ้างอิง
+        local glow = New("Frame", {
+            Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 240), BackgroundColor3 = T.Accent, BorderSizePixel = 0,
+        }, M)
+        Round(glow, 20)
+        New("UIGradient", {
+            Rotation = 90,
+            Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(1, 1) }),
+        }, glow)
+        Themed(function() glow.BackgroundColor3 = T.Accent end)
+        Stroke(M, WHITE, 1, 0.85)
 
         local hic = New("Frame", {
             Position = UDim2.fromOffset(16, 14), Size = UDim2.fromOffset(42, 42), BorderSizePixel = 0,
@@ -4144,6 +4150,10 @@ function Flexozy:CreateWindow(cfg)
         Loc("Done", "ui", function(t) donel.Text = t end)
         Interact(done)
 
+        local Veil = New("Frame", {
+            Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(21, 20, 29), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 60,
+        }, M)
+        Round(Veil, 20)
         -- ===== render =====
         local capturing = false
         local function renderBars()
@@ -4314,10 +4324,10 @@ function Flexozy:CreateWindow(cfg)
             openTok += 1
             Back.Visible, M.Visible = true, true
             Back.BackgroundTransparency = 1
-            M.GroupTransparency = 1
+            Veil.BackgroundTransparency = 0
             mScale.Scale = 0.9
             Tween(Back, 0.25, { BackgroundTransparency = 0.5 })
-            Tween(M, 0.3, { GroupTransparency = 0 })
+            Tween(Veil, 0.35, { BackgroundTransparency = 1 })
             Tween(mScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
             if W.ToggleLangPanel then W.ToggleLangPanel(false) end
             renderList()
@@ -4329,7 +4339,7 @@ function Flexozy:CreateWindow(cfg)
             openTok += 1
             local tok = openTok
             Tween(Back, 0.2, { BackgroundTransparency = 1 })
-            Tween(M, 0.2, { GroupTransparency = 1 })
+            Tween(Veil, 0.2, { BackgroundTransparency = 0 })
             Tween(mScale, 0.2, { Scale = 0.94 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
             task.delay(0.22, function()
                 if openTok == tok then Back.Visible, M.Visible = false, false end
