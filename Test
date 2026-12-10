@@ -563,12 +563,18 @@ local DefaultDict = {
     ["Shortcut keys"] = "ปุ่มลัด", ["Use keys assigned to pinned functions"] = "ใช้ปุ่มที่กำหนดให้ฟังก์ชันที่ปักหมุด",
     ["Bar size"] = "ขนาดบาร์", ["Reset position"] = "รีเซ็ตตำแหน่ง", ["Reset pins & keys"] = "รีเซ็ตหมุดและกุญแจ",
     ["PIN & KEYBINDS"] = "PIN และ KEYBINDS",
-    ["Tip: pin any function to keep it on the quick bar. Click KEY on a pinned item to assign a key."] = "เคล็ดลับ: ปักหมุดฟังก์ชันใดก็ได้เพื่อเก็บไว้บนแถบด่วน กด KEY ที่รายการที่ปักหมุดเพื่อกำหนดปุ่ม",
+    ["Tip: pin any function to keep it on the quick bar. Click KEY on a pinned item to assign a key."] = "เคล็ดลับ: กด + PIN ที่ฟังก์ชันใดก็ได้เพื่อเลือกแถบด่วนและตั้งปุ่มลัด",
     ["Pinned"] = "ปักหมุด", ["Keys"] = "คีย์", ["Search functions..."] = "ค้นหาฟังก์ชัน...", ["All"] = "ทั้งหมด",
     ["Pinned only"] = "ปักหมุดแล้ว", ["No functions yet"] = "ยังไม่มีฟังก์ชัน",
     ["Current game"] = "เกมปัจจุบัน", ["Updates and support"] = "การอัปเดตและการสนับสนุน", ["Join the Discord"] = "เข้าร่วมดิสคอร์ด",
     ["Session"] = "เซสชัน", ["Find server"] = "ค้นหาเซิร์ฟเวอร์", ["Copy Job ID"] = "คัดลอกรหัสงาน",
     ["What's new"] = "มีอะไรใหม่", ["New"] = "ใหม่", ["No updates yet"] = "ยังไม่มีข้อมูลอัปเดต", ["Loading..."] = "กำลังโหลด...",
+    ["Pins & keys"] = "หมุดและพวงกุญแจ", ["Select a control to pin or add a shortcut"] = "เลือกตัวควบคุมเพื่อปักหมุดหรือเพิ่มทางลัด",
+    ["Controls"] = "การควบคุม", ["Search controls..."] = "ค้นหาตัวควบคุม...", ["Choose which bar the control appears on"] = "เลือกตำแหน่งที่ตัวควบคุมนี้ปรากฏ",
+    ["Rename"] = "เปลี่ยนชื่อ", ["Keyboard shortcut"] = "แป้นพิมพ์ลัด", ["Click the box, then press a key"] = "คลิกที่ช่อง จากนั้นกดปุ่ม",
+    ["Click to set shortcut"] = "คลิกเพื่อตั้งค่าทางลัด", ["Not set"] = "ไม่ได้ตั้งค่า", ["Press a key..."] = "กดปุ่มที่ต้องการ...",
+    ["Clear"] = "เคลียร์", ["Clear quick bars"] = "ล้างแถบด่วน", ["Clear shortcuts"] = "ล้างปุ่มลัด", ["Done"] = "เสร็จแล้ว",
+    ["Switch"] = "สวิตช์", ["Slider"] = "สไลเดอร์", ["Dropdown"] = "ดรอปดาวน์", ["Button"] = "ปุ่ม", ["Visible bars"] = "แถบที่มองเห็นได้",
     ["Enable webhook"] = "เปิดเว็บฮุค", ["Unload"] = "ปิด", ["Reset"] = "รีเซ็ต", ["No quick actions yet"] = "ยังไม่มีทางลัด",
 }
 
@@ -3513,15 +3519,22 @@ function Flexozy:CreateWindow(cfg)
     end
 
     ---------------------------------------------------------------
-    -- QUICK BAR : ปักหมุดฟังก์ชัน + คีย์ลัด + แถบลอย
+    -- QUICK BARS : 5 แถบลอย + หมุด/คีย์ลัด + หน้าต่าง "หมุดและพวงกุญแจ"
     ---------------------------------------------------------------
-    W.Pins, W.PinKeys, W.QBShow, W.QBKeysOn = {}, {}, true, true
+    local NBARS = 5
+    W.PinBar, W.PinKeys, W.QBShow, W.QBKeysOn = {}, {}, true, true
+    W.BarNames, W.QBVis = {}, {}
+    for i = 1, NBARS do
+        W.BarNames[i] = "Quick Bar " .. i
+        W.QBVis[i] = true
+    end
     local function EN(x)
         if type(x) == "table" then return tostring(x.EN or x.TH or "") end
         return tostring(x or "")
     end
     local function EntryKey(e) return EN(e.tab.Raw) .. "/" .. EN(e.raw) end
     local PINNABLE = { Toggle = true, Slider = true, Dropdown = true, Button = true }
+    local KIND_LABEL = { Toggle = "Switch", Slider = "Slider", Dropdown = "Dropdown", Button = "Button" }
     local function PinEntries()
         local out = {}
         for _, e in ipairs(W.Index) do
@@ -3531,84 +3544,112 @@ function Flexozy:CreateWindow(cfg)
         end
         return out
     end
+    local function EntryByKey(key)
+        for _, e in ipairs(PinEntries()) do
+            if EntryKey(e) == key then return e end
+        end
+    end
     local function validKey(n)
         local ok, kc = pcall(function() return Enum.KeyCode[n] end)
         return ok and kc ~= nil
     end
     local function SavePins()
-        FlagSet("UI.QB.PinList", table.concat(W.Pins, "\n"))
+        local pl = {}
+        for k, bi in pairs(W.PinBar) do pl[#pl + 1] = bi .. "\t" .. k end
+        table.sort(pl)
+        FlagSet("UI.QB.PinList", table.concat(pl, "\n"))
         local ks = {}
         for k, kc in pairs(W.PinKeys) do ks[#ks + 1] = kc .. "\t" .. k end
+        table.sort(ks)
         FlagSet("UI.QB.KeyMap", table.concat(ks, "\n"))
+        FlagSet("UI.QB.BarNames", table.concat(W.BarNames, "\n"))
     end
     local function cycleDropdown(e)
         local list = type(e.opt.Options) == "table" and e.opt.Options or {}
         if #list == 0 then return end
-        local cur = e.ret.Get()
-        local idx = table.find(list, cur) or 0
+        local idx = table.find(list, e.ret.Get()) or 0
         e.ret.Set(list[(idx % #list) + 1])
     end
+    local function KindIcon(parent, kind, color)
+        if kind == "Toggle" then
+            IRing(parent, 6, 7, 16, 16, 8, color, 2)
+            IBar(parent, 14, 8, 2.6, 9, color, 0)
+        else
+            local map = { Slider = "wrench", Dropdown = "layout-grid", Button = "play" }
+            New("ImageLabel", {
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 16),
+                BackgroundTransparency = 1, Image = Flexozy.Lucide[map[kind] or "zap"], ImageColor3 = color,
+            }, parent)
+        end
+    end
 
+    -- ---------- แถบลอย ----------
     local QB_W = 280
-    local QBar = New("Frame", {
-        Name = "QuickBar", Position = UDim2.new(1, -(QB_W + 24), 0, 140), Size = UDim2.fromOffset(QB_W, 0),
-        AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C(20, 22, 30), BackgroundTransparency = 0.1,
-        BorderSizePixel = 0, Visible = false,
-    }, Gui)
-    Round(QBar, 18)
-    Stroke(QBar, WHITE, 1, 0.8)
-    local qbScale = New("UIScale", {}, QBar)
-    New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, QBar)
-    local qbHead = New("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 0 }, QBar)
-    New("ImageLabel", {
-        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(18, 18),
-        BackgroundTransparency = 1, Image = Flexozy.Lucide["zap"], ImageColor3 = T.Accent,
-    }, qbHead)
-    Label(qbHead, {
-        Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -120, 1, 0), Text = "QUICK BAR",
-        Font = Enum.Font.GothamBold, TextSize = 12.5,
-    })
-    local qbBadge = New("Frame", {
-        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -44, 0.5, 0), Size = UDim2.fromOffset(26, 26),
-        BackgroundColor3 = T.Card2, BorderSizePixel = 0,
-    }, qbHead)
-    Round(qbBadge, 13)
-    local qbCount = Label(qbBadge, {
-        Size = UDim2.fromScale(1, 1), Text = "0", TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 12,
-    })
-    local qbArrowBtn = New("TextButton", {
-        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(26, 26),
-        BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
-    }, qbHead)
-    local qbArrow = New("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(14, 14),
-        BackgroundTransparency = 1,
-    }, qbArrowBtn)
-    IBar(qbArrow, 4.3, 7, 8, 1.8, T.Dim, 40)
-    IBar(qbArrow, 9.7, 7, 8, 1.8, T.Dim, -40)
-    local qbBody = New("Frame", {
-        Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1,
-    }, QBar)
-    New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, qbBody)
-    New("UIPadding", {
-        PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14), PaddingTop = UDim.new(0, 2),
-    }, qbBody)
-    local qbCollapsed = false
-    qbArrowBtn.MouseButton1Click:Connect(function()
-        qbCollapsed = not qbCollapsed
-        qbBody.Visible = not qbCollapsed
-        Tween(qbArrow, 0.2, { Rotation = qbCollapsed and 180 or 0 })
-    end)
-    MakeDraggable(qbHead, QBar, Conn)
+    local Bars = {}
+    local function defaultPos(i) return UDim2.new(1, -(QB_W + 24), 0, 110 + (i - 1) * 44) end
+    local function MakeBar(i)
+        local B = { i = i, upd = {}, conns = {} }
+        B.frame = New("Frame", {
+            Name = "QuickBar" .. i, Position = defaultPos(i), Size = UDim2.fromOffset(QB_W, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundColor3 = C(20, 22, 30), BackgroundTransparency = 0.1, BorderSizePixel = 0, Visible = false,
+        }, Gui)
+        Round(B.frame, 18)
+        Stroke(B.frame, WHITE, 1, 0.8)
+        B.scale = New("UIScale", {}, B.frame)
+        New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, B.frame)
+        local head = New("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 0 }, B.frame)
+        New("ImageLabel", {
+            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(18, 18),
+            BackgroundTransparency = 1, Image = Flexozy.Lucide["zap"], ImageColor3 = T.Accent,
+        }, head)
+        B.title = Label(head, {
+            Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -120, 1, 0), Text = "", Font = Enum.Font.GothamBold, TextSize = 12.5,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        })
+        local badge = New("Frame", {
+            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -44, 0.5, 0), Size = UDim2.fromOffset(26, 26),
+            BackgroundColor3 = T.Card2, BorderSizePixel = 0,
+        }, head)
+        Round(badge, 13)
+        B.count = Label(badge, {
+            Size = UDim2.fromScale(1, 1), Text = "0", TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 12,
+        })
+        local ab = New("TextButton", {
+            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(26, 26),
+            BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+        }, head)
+        local arrow = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(14, 14),
+            BackgroundTransparency = 1,
+        }, ab)
+        IBar(arrow, 4.3, 7, 8, 1.8, T.Dim, 40)
+        IBar(arrow, 9.7, 7, 8, 1.8, T.Dim, -40)
+        B.body = New("Frame", {
+            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1,
+        }, B.frame)
+        New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, B.body)
+        New("UIPadding", {
+            PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14), PaddingTop = UDim.new(0, 2),
+        }, B.body)
+        local collapsed = false
+        ab.MouseButton1Click:Connect(function()
+            collapsed = not collapsed
+            B.body.Visible = not collapsed
+            Tween(arrow, 0.2, { Rotation = collapsed and 180 or 0 })
+        end)
+        MakeDraggable(head, B.frame, Conn)
+        return B
+    end
+    for i = 1, NBARS do Bars[i] = MakeBar(i) end
 
-    local qbUpd, qbConns = {}, {}
-    local function BuildQBRow(e, n)
+    local function BuildQBRow(e, n, B)
+        local body, upd, conns = B.body, B.upd, B.conns
         local k = e.kind
         local title = Tr(e.raw, "func")
         if k == "Toggle" then
             local row = New("TextButton", {
                 Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = n,
-            }, qbBody)
+            }, body)
             Label(row, { Size = UDim2.new(1, -56, 1, 0), Text = title, Font = Enum.Font.GothamMedium, TextSize = 13 })
             local track = New("Frame", {
                 AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(40, 22),
@@ -3626,7 +3667,7 @@ function Flexozy:CreateWindow(cfg)
                 Tween(knob, 0.15, { Position = on and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
             end
             paint()
-            qbUpd[#qbUpd + 1] = paint
+            upd[#upd + 1] = paint
             row.MouseButton1Click:Connect(function()
                 e.ret.Set(not (e.ret.Get() == true))
                 paint()
@@ -3636,7 +3677,7 @@ function Flexozy:CreateWindow(cfg)
             local min, max = o.Min or 0, o.Max or 100
             local step = (o.Step and o.Step > 0) and o.Step or 1
             local suffix = o.Suffix or ""
-            local row = New("Frame", { Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, LayoutOrder = n }, qbBody)
+            local row = New("Frame", { Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, LayoutOrder = n }, body)
             Label(row, { Size = UDim2.new(0.6, 0, 0, 22), Text = title, Font = Enum.Font.GothamMedium, TextSize = 13 })
             local vl = Label(row, {
                 AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.4, 0, 0, 22), Text = "",
@@ -3654,8 +3695,7 @@ function Flexozy:CreateWindow(cfg)
             }, track)
             Round(knob, 7)
             local hit = New("TextButton", {
-                Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Text = "",
-                AutoButtonColor = false,
+                Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
             }, row)
             local function paint()
                 local v = tonumber(e.ret.Get()) or min
@@ -3665,14 +3705,13 @@ function Flexozy:CreateWindow(cfg)
                 vl.Text = tostring(math.floor(v * 100 + 0.5) / 100) .. (suffix ~= "" and ((suffix == "%" and "" or " ") .. suffix) or "")
             end
             paint()
-            qbUpd[#qbUpd + 1] = paint
+            upd[#upd + 1] = paint
             local dragging = false
             local function setFromX(x)
                 local aw = track.AbsoluteSize.X
                 if aw <= 0 then return end
                 local f = math.clamp((x - track.AbsolutePosition.X) / aw, 0, 1)
-                local v = math.clamp(math.floor((min + f * (max - min)) / step + 0.5) * step, min, max)
-                e.ret.Set(v)
+                e.ret.Set(math.clamp(math.floor((min + f * (max - min)) / step + 0.5) * step, min, max))
                 paint()
             end
             hit.InputBegan:Connect(function(i)
@@ -3681,18 +3720,18 @@ function Flexozy:CreateWindow(cfg)
                     setFromX(i.Position.X)
                 end
             end)
-            qbConns[#qbConns + 1] = UIS.InputChanged:Connect(function(i)
+            conns[#conns + 1] = UIS.InputChanged:Connect(function(i)
                 if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
                     setFromX(i.Position.X)
                 end
             end)
-            qbConns[#qbConns + 1] = UIS.InputEnded:Connect(function(i)
+            conns[#conns + 1] = UIS.InputEnded:Connect(function(i)
                 if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
                     dragging = false
                 end
             end)
         elseif k == "Dropdown" then
-            local row = New("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, LayoutOrder = n }, qbBody)
+            local row = New("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, LayoutOrder = n }, body)
             Label(row, { Size = UDim2.new(1, -130, 1, 0), Text = title, Font = Enum.Font.GothamMedium, TextSize = 13 })
             local btn = New("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(120, 26),
@@ -3705,65 +3744,82 @@ function Flexozy:CreateWindow(cfg)
             })
             local function paint() bl.Text = tostring(e.ret.Get() or "") end
             paint()
-            qbUpd[#qbUpd + 1] = paint
+            upd[#upd + 1] = paint
             btn.MouseButton1Click:Connect(function() cycleDropdown(e) paint() end)
         else
-            local b = New("TextButton", {
+            local bt = New("TextButton", {
                 Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = T.Accent, BackgroundTransparency = 0.7, Text = "",
                 AutoButtonColor = false, LayoutOrder = n,
-            }, qbBody)
-            Round(b, 10)
-            Stroke(b, T.Accent, 1, 0.55)
-            Label(b, {
+            }, body)
+            Round(bt, 10)
+            Stroke(bt, T.Accent, 1, 0.55)
+            Label(bt, {
                 Size = UDim2.fromScale(1, 1), Text = title, TextXAlignment = Enum.TextXAlignment.Center,
                 Font = Enum.Font.GothamSemibold, TextSize = 12.5,
             })
-            Interact(b)
-            b.MouseButton1Click:Connect(function() task.spawn(e.opt.Callback or function() end) end)
+            Interact(bt)
+            bt.MouseButton1Click:Connect(function() task.spawn(e.opt.Callback or function() end) end)
         end
     end
+
     function W:_qbRebuild()
-        for _, c in ipairs(qbConns) do pcall(function() c:Disconnect() end) end
-        qbConns, qbUpd = {}, {}
-        for _, c in ipairs(qbBody:GetChildren()) do
-            if c:IsA("GuiObject") then c:Destroy() end
-        end
-        local byKey = {}
-        for _, e in ipairs(PinEntries()) do byKey[EntryKey(e)] = e end
-        local n = 0
-        for _, key in ipairs(W.Pins) do
-            local e = byKey[key]
-            if e then
-                n += 1
-                BuildQBRow(e, n)
+        for _, B in ipairs(Bars) do
+            for _, c in ipairs(B.conns) do pcall(function() c:Disconnect() end) end
+            B.conns, B.upd = {}, {}
+            for _, c in ipairs(B.body:GetChildren()) do
+                if c:IsA("GuiObject") then c:Destroy() end
             end
         end
-        qbCount.Text = tostring(n)
-        QBar.Visible = W.QBShow ~= false and n > 0 and not W.Unloaded
+        local counts = {}
+        for _, e in ipairs(PinEntries()) do
+            local bi = W.PinBar[EntryKey(e)]
+            if bi and Bars[bi] then
+                counts[bi] = (counts[bi] or 0) + 1
+                BuildQBRow(e, counts[bi], Bars[bi])
+            end
+        end
+        for i, B in ipairs(Bars) do
+            local n = counts[i] or 0
+            B.count.Text = tostring(n)
+            B.title.Text = string.upper(W.BarNames[i])
+            B.frame.Visible = W.QBShow ~= false and W.QBVis[i] ~= false and n > 0 and not W.Unloaded
+        end
     end
     table.insert(W.Updaters, function()
-        for _, f in ipairs(qbUpd) do pcall(f) end
+        for _, B in ipairs(Bars) do
+            for _, f in ipairs(B.upd) do pcall(f) end
+        end
     end)
     table.insert(W.LangFns, function() W:_qbRebuild() end)
-    Themed(function()
-        if W._qbRebuild then W:_qbRebuild() end
-    end)
+    Themed(function() W:_qbRebuild() end)
+    function W:_qbScale(p)
+        for _, B in ipairs(Bars) do B.scale.Scale = (tonumber(p) or 100) / 100 end
+    end
+    function W:_qbResetPos()
+        for i, B in ipairs(Bars) do B.frame.Position = defaultPos(i) end
+    end
 
-    function W:SetPinned(key, on)
-        local i = table.find(W.Pins, key)
-        if on and not i then
-            W.Pins[#W.Pins + 1] = key
-        elseif not on and i then
-            table.remove(W.Pins, i)
-            W.PinKeys[key] = nil
-        end
+    local function Touch()
         SavePins()
         W:_qbRebuild()
         if W._pinListRefresh then W._pinListRefresh() end
+        if W._pinModalRefresh then W._pinModalRefresh() end
+    end
+    function W:SetPinBar(key, bi)
+        W.PinBar[key] = bi
+        Touch()
+    end
+    function W:SetPinKey(key, name)
+        W.PinKeys[key] = name
+        Touch()
     end
     FlagReg("UI.QB.PinList", "", function(v)
-        W.Pins = {}
-        for line in tostring(v or ""):gmatch("[^\n]+") do W.Pins[#W.Pins + 1] = line end
+        W.PinBar = {}
+        for line in tostring(v or ""):gmatch("[^\n]+") do
+            local bi, k = line:match("^(%d+)\t(.+)$")
+            bi = tonumber(bi)
+            if bi and bi >= 1 and bi <= NBARS then W.PinBar[k] = bi end
+        end
         W:_qbRebuild()
         if W._pinListRefresh then W._pinListRefresh() end
     end)
@@ -3775,29 +3831,567 @@ function Flexozy:CreateWindow(cfg)
         end
         if W._pinListRefresh then W._pinListRefresh() end
     end)
+    FlagReg("UI.QB.BarNames", table.concat(W.BarNames, "\n"), function(v)
+        local i = 0
+        for line in tostring(v or ""):gmatch("[^\n]+") do
+            i += 1
+            if i <= NBARS then W.BarNames[i] = line end
+        end
+        W:_qbRebuild()
+    end)
+    FlagReg("UI.QB.Vis", string.rep("1", NBARS), function(v)
+        v = tostring(v or "")
+        for i = 1, NBARS do W.QBVis[i] = v:sub(i, i) ~= "0" end
+        W:_qbRebuild()
+    end)
 
-    -- คีย์ลัดของฟังก์ชันที่ปักหมุด
+    -- คีย์ลัดของฟังก์ชันที่ตั้งไว้
     Conn(UIS.InputBegan, function(i, gp)
         if gp or W.Unloaded or W._pinKeyCapture or W.QBKeysOn == false then return end
         if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
         local name = i.KeyCode.Name
         for key, kcName in pairs(W.PinKeys) do
             if kcName == name then
-                for _, e in ipairs(PinEntries()) do
-                    if EntryKey(e) == key then
-                        if e.kind == "Toggle" then
-                            e.ret.Set(not (e.ret.Get() == true))
-                        elseif e.kind == "Button" then
-                            task.spawn(e.opt.Callback or function() end)
-                        elseif e.kind == "Dropdown" then
-                            cycleDropdown(e)
-                        end
-                        break
+                local e = EntryByKey(key)
+                if e then
+                    if e.kind == "Toggle" then
+                        e.ret.Set(not (e.ret.Get() == true))
+                    elseif e.kind == "Button" then
+                        task.spawn(e.opt.Callback or function() end)
+                    elseif e.kind == "Dropdown" then
+                        cycleDropdown(e)
                     end
                 end
             end
         end
     end)
+
+    -- ---------- หน้าต่าง "หมุดและพวงกุญแจ" ----------
+    do
+        local sel, selQuery, selFilter = nil, "", "all"
+        local Back = New("TextButton", {
+            Name = "PinModalBack", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BackgroundTransparency = 0.5,
+            Text = "", AutoButtonColor = false, Visible = false, ZIndex = 80, BorderSizePixel = 0,
+        }, Canvas)
+        local M = New("CanvasGroup", {
+            Name = "PinModal", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.new(0.82, 0, 0, 450), BackgroundColor3 = WHITE, BorderSizePixel = 0, Visible = false, ZIndex = 81,
+            GroupTransparency = 1,
+        }, Canvas)
+        local mScale = New("UIScale", { Scale = 0.9 }, M)
+        New("UISizeConstraint", { MaxSize = Vector2.new(720, 470), MinSize = Vector2.new(500, 420) }, M)
+        Round(M, 20)
+        local mg = New("UIGradient", { Rotation = 90 }, M)
+        Themed(function()
+            mg.Color = ColorSequence.new(T.Accent:Lerp(BLACK, 0.55), T.Accent:Lerp(BLACK, 0.88))
+        end)
+        Stroke(M, T.Accent, 1, 0.55)
+
+        local hic = New("Frame", {
+            Position = UDim2.fromOffset(16, 14), Size = UDim2.fromOffset(42, 42), BorderSizePixel = 0,
+        }, M)
+        Round(hic, 12)
+        AccentGrad(hic, 45)
+        New("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(20, 20),
+            BackgroundTransparency = 1, Image = Flexozy.Lucide["map-pin"], ImageColor3 = WHITE,
+        }, hic)
+        local mt = Label(M, { Position = UDim2.fromOffset(70, 14), Size = UDim2.new(1, -140, 0, 22), Text = "", Font = Enum.Font.GothamBold, TextSize = 17 })
+        Loc("Pins & keys", "ui", function(t) mt.Text = t end)
+        local ms = Label(M, { Position = UDim2.fromOffset(70, 38), Size = UDim2.new(1, -140, 0, 16), Text = "", TextSize = 11.5, TextColor3 = T.Muted })
+        Loc("Select a control to pin or add a shortcut", "ui", function(t) ms.Text = t end)
+        local cx = New("TextButton", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(34, 34),
+            BackgroundColor3 = T.Card2, BackgroundTransparency = 0.3, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+        }, M)
+        Round(cx, 17)
+        Stroke(cx, WHITE, 1, 0.8)
+        IBar(cx, 17, 17, 13, 1.8, T.Text, 45)
+        IBar(cx, 17, 17, 13, 1.8, T.Text, -45)
+        Interact(cx, true)
+
+        -- ซ้าย : รายการตัวควบคุม
+        local LP = New("Frame", {
+            Position = UDim2.fromOffset(14, 68), Size = UDim2.new(0.42, -20, 1, -134), BackgroundColor3 = BLACK,
+            BackgroundTransparency = 0.7, BorderSizePixel = 0,
+        }, M)
+        Round(LP, 14)
+        Stroke(LP, T.Accent, 1, 0.75)
+        local lt = Label(LP, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 22), Text = "", Font = Enum.Font.GothamBold, TextSize = 13 })
+        Loc("Controls", "ui", function(t) lt.Text = t end)
+        local sb = New("Frame", {
+            Position = UDim2.fromOffset(10, 34), Size = UDim2.new(1, -20, 0, 32), BackgroundColor3 = T.Field,
+            BackgroundTransparency = 0.3, BorderSizePixel = 0,
+        }, LP)
+        Round(sb, 10)
+        Stroke(sb, T.Stroke, 1, 0.35)
+        IRing(sb, 10, 9, 11, 11, 6, T.Muted, 1.4)
+        IBar(sb, 22, 21, 5, 1.5, T.Muted, 45)
+        local sbox = New("TextBox", {
+            Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -40, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "",
+            PlaceholderColor3 = T.Muted, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.Text, ClearTextOnFocus = false,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        }, sb)
+        Loc("Search controls...", "ui", function(t) sbox.PlaceholderText = t end)
+        local seg = New("Frame", {
+            Position = UDim2.fromOffset(10, 72), Size = UDim2.new(1, -20, 0, 32), BackgroundColor3 = T.Card2,
+            BackgroundTransparency = 0.5, BorderSizePixel = 0,
+        }, LP)
+        Round(seg, 10)
+        local function SegB(x, w, text)
+            local bt = New("TextButton", {
+                Position = UDim2.new(x, x == 0 and 3 or 0, 0, 3), Size = UDim2.new(w, -3, 1, -6), BackgroundColor3 = T.Accent,
+                BackgroundTransparency = 1, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+            }, seg)
+            Round(bt, 8)
+            local l = Label(bt, {
+                Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamSemibold,
+                TextSize = 11.5, TextTruncate = Enum.TextTruncate.AtEnd, Text = "",
+            })
+            Loc(text, "ui", function(t) l.Text = t end)
+            return bt, l
+        end
+        local sAll, sAllL = SegB(0, 0.5, "All")
+        local sPin, sPinL = SegB(0.5, 0.5, "Pinned only")
+        local list = New("ScrollingFrame", {
+            Position = UDim2.fromOffset(8, 110), Size = UDim2.new(1, -16, 1, -116), BackgroundTransparency = 1, BorderSizePixel = 0,
+            ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+        }, LP)
+        StyleScroll(list, 3)
+        New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5) }, list)
+        New("UIPadding", { PaddingRight = UDim.new(0, 4) }, list)
+
+        -- ขวา : รายละเอียดของตัวที่เลือก
+        local RP = New("ScrollingFrame", {
+            Position = UDim2.new(0.42, 0, 0, 68), Size = UDim2.new(0.58, -14, 1, -134), BackgroundTransparency = 1, BorderSizePixel = 0,
+            ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+        }, M)
+        StyleScroll(RP, 3)
+        New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }, RP)
+        New("UIPadding", { PaddingRight = UDim.new(0, 4) }, RP)
+        local function Card(h, order)
+            local c = New("Frame", {
+                Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = BLACK, BackgroundTransparency = 0.7, BorderSizePixel = 0, LayoutOrder = order,
+            }, RP)
+            Round(c, 14)
+            Stroke(c, WHITE, 1, 0.9)
+            return c
+        end
+        -- หัวข้อตัวควบคุม
+        local hc = Card(74, 1)
+        local cIcon = New("Frame", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(50, 50), BorderSizePixel = 0 }, hc)
+        Round(cIcon, 14)
+        AccentGrad(cIcon, 45)
+        local cIconIn = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, cIcon)
+        local cScale = New("UIScale", {}, cIcon)
+        local cTitle = Label(hc, {
+            Position = UDim2.fromOffset(74, 12), Size = UDim2.new(1, -86, 0, 24), Text = "", Font = Enum.Font.GothamBold, TextSize = 16,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        })
+        local cPath = Label(hc, {
+            Position = UDim2.fromOffset(74, 40), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "",
+            TextSize = 11, TextColor3 = T.Muted, TextTruncate = Enum.TextTruncate.None,
+        })
+        local cKind = New("Frame", {
+            Position = UDim2.fromOffset(74, 41), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, BorderSizePixel = 0,
+        }, hc)
+        Round(cKind, 10)
+        Stroke(cKind, WHITE, 1, 0.8)
+        New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, cKind)
+        local cKindL = Label(cKind, {
+            Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "", Font = Enum.Font.GothamSemibold,
+            TextSize = 10.5, TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Center,
+        })
+
+        -- การ์ดบาร์ด่วน
+        local bc = Card(188, 2)
+        New("ImageLabel", {
+            Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1,
+            Image = Flexozy.Lucide["layout-grid"], ImageColor3 = T.Dim,
+        }, bc)
+        local bt1 = Label(bc, { Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -150, 0, 18), Text = "", Font = Enum.Font.GothamBold, TextSize = 13 })
+        Loc("Quick bar", "tab", function(t) bt1.Text = t end)
+        local bt2 = Label(bc, { Position = UDim2.fromOffset(38, 26), Size = UDim2.new(1, -150, 0, 14), Text = "", TextSize = 10.5, TextColor3 = T.Muted })
+        Loc("Choose which bar the control appears on", "ui", function(t) bt2.Text = t end)
+        local rn = New("TextButton", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(94, 30),
+            BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+        }, bc)
+        Round(rn, 10)
+        Stroke(rn, WHITE, 1, 0.75)
+        IBar(rn, 16, 15, 12, 3, T.Text, -45)
+        IBar(rn, 11, 20, 4, 3, T.Text, -45)
+        local rnl = Label(rn, {
+            Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -30, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.GothamSemibold, TextSize = 11.5, Text = "", TextTruncate = Enum.TextTruncate.None,
+        })
+        Loc("Rename", "ui", function(t) rnl.Text = t end)
+        Interact(rn, true)
+        local renameBox = New("TextBox", {
+            Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -150, 0, 32), BackgroundColor3 = T.Field, BackgroundTransparency = 0.2,
+            Text = "", PlaceholderText = "", Font = Enum.Font.GothamMedium, TextSize = 12.5, TextColor3 = T.Text, ClearTextOnFocus = false,
+            TextXAlignment = Enum.TextXAlignment.Left, BorderSizePixel = 0, Visible = false, ZIndex = 5,
+        }, bc)
+        Round(renameBox, 8)
+        Stroke(renameBox, T.Accent, 1, 0.3)
+        New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, renameBox)
+        local grid = New("Frame", { Position = UDim2.fromOffset(12, 54), Size = UDim2.new(1, -24, 0, 124), BackgroundTransparency = 1 }, bc)
+        New("UIGridLayout", {
+            CellSize = UDim2.new(1 / 3, -6, 0, 38), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+            FillDirectionMaxCells = 3,
+        }, grid)
+
+        -- การ์ดแป้นพิมพ์ลัด
+        local kc = Card(112, 3)
+        New("ImageLabel", {
+            Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1,
+            Image = Flexozy.Lucide["key"], ImageColor3 = T.Dim,
+        }, kc)
+        local kt1 = Label(kc, { Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -50, 0, 18), Text = "", Font = Enum.Font.GothamBold, TextSize = 13 })
+        Loc("Keyboard shortcut", "ui", function(t) kt1.Text = t end)
+        local kt2 = Label(kc, { Position = UDim2.fromOffset(38, 26), Size = UDim2.new(1, -50, 0, 14), Text = "", TextSize = 10.5, TextColor3 = T.Muted })
+        Loc("Click the box, then press a key", "ui", function(t) kt2.Text = t end)
+        local kbox = New("TextButton", {
+            Position = UDim2.fromOffset(12, 56), Size = UDim2.new(1, -108, 0, 42), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45,
+            Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+        }, kc)
+        Round(kbox, 12)
+        local kst = Stroke(kbox, WHITE, 1, 0.75)
+        local kico = New("Frame", {
+            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(20, 13),
+            BackgroundTransparency = 1,
+        }, kbox)
+        Round(kico, 3)
+        Stroke(kico, T.Dim, 1.5, 0)
+        for dx = 0, 2 do
+            New("Frame", {
+                Position = UDim2.fromOffset(4 + dx * 5, 3), Size = UDim2.fromOffset(2, 2), BackgroundColor3 = T.Dim, BorderSizePixel = 0,
+            }, kico)
+        end
+        New("Frame", {
+            Position = UDim2.fromOffset(4, 8), Size = UDim2.fromOffset(12, 2), BackgroundColor3 = T.Dim, BorderSizePixel = 0,
+        }, kico)
+        local kboxL = Label(kbox, {
+            Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -130, 1, 0), Text = "", Font = Enum.Font.GothamSemibold, TextSize = 12,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        })
+        local kbadge = New("Frame", {
+            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundColor3 = T.Card2, BackgroundTransparency = 0.2, BorderSizePixel = 0,
+        }, kbox)
+        Round(kbadge, 12)
+        New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, kbadge)
+        local kbadgeL = Label(kbadge, {
+            Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", Font = Enum.Font.GothamBold,
+            TextSize = 10.5, TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Center,
+        })
+        local kclear = New("TextButton", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 56), Size = UDim2.fromOffset(84, 42),
+            BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+        }, kc)
+        local kclearL = Label(kclear, {
+            Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamSemibold, TextSize = 12,
+            TextColor3 = T.Dim, Text = "",
+        })
+        Loc("Clear", "ui", function(t) kclearL.Text = t end)
+
+        -- ท้ายหน้าต่าง
+        New("Frame", {
+            AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -58), Size = UDim2.new(1, 0, 0, 1),
+            BackgroundColor3 = WHITE, BackgroundTransparency = 0.9, BorderSizePixel = 0,
+        }, M)
+        local function FootBtn(x, text, fn)
+            local fb = New("TextButton", {
+                AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x, 1, -14), Size = UDim2.fromOffset(150, 30),
+                BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+            }, M)
+            local xx = New("Frame", { Position = UDim2.fromOffset(0, 7), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1 }, fb)
+            local body = New("Frame", {
+                Position = UDim2.fromOffset(3, 6), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1,
+            }, xx)
+            Round(body, 2)
+            Stroke(body, T.Dim, 1.5, 0)
+            IBar(xx, 8, 5, 14, 1.8, T.Dim, 0)
+            IBar(xx, 8, 3, 5, 1.8, T.Dim, 0)
+            fb.MouseEnter:Connect(function() Tween(xx, 0.15, { Position = UDim2.fromOffset(0, 5) }) end)
+            fb.MouseLeave:Connect(function() Tween(xx, 0.2, { Position = UDim2.fromOffset(0, 7) }) end)
+            local fl = Label(fb, {
+                Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -24, 1, 0), Text = "", Font = Enum.Font.GothamMedium, TextSize = 11.5,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+            })
+            Loc(text, "ui", function(t) fl.Text = t end)
+            fb.MouseButton1Click:Connect(fn)
+        end
+        FootBtn(18, "Clear quick bars", function()
+            W.PinBar = {}
+            Touch()
+        end)
+        FootBtn(176, "Clear shortcuts", function()
+            W.PinKeys = {}
+            Touch()
+        end)
+        local done = New("TextButton", {
+            AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -12), Size = UDim2.fromOffset(190, 38),
+            BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+        }, M)
+        Round(done, 12)
+        AccentGrad(done, 0)
+        local donel = Label(done, {
+            Size = UDim2.fromScale(1, 1), Text = "", TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
+            TextSize = 13, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.None,
+        })
+        Loc("Done", "ui", function(t) donel.Text = t end)
+        Interact(done)
+
+        -- ===== render =====
+        local capturing = false
+        local function renderBars()
+            for _, c in ipairs(grid:GetChildren()) do
+                if c:IsA("GuiObject") then c:Destroy() end
+            end
+            local cur = sel and W.PinBar[sel] or nil
+            for idx = 0, NBARS do
+                local on = (idx == 0 and cur == nil) or idx == cur
+                local ob = New("TextButton", {
+                    BackgroundColor3 = on and T.Accent or BLACK, BackgroundTransparency = on and 0.5 or 0.6, Text = "",
+                    AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = idx,
+                }, grid)
+                Round(ob, 10)
+                Stroke(ob, on and T.Accent or WHITE, 1, on and 0.2 or 0.85)
+                Label(ob, {
+                    Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -40, 1, 0), Text = idx == 0 and "Off" or W.BarNames[idx],
+                    Font = Enum.Font.GothamBold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd,
+                })
+                if on then
+                    local ck = New("Frame", {
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(14, 14),
+                        BackgroundTransparency = 1,
+                    }, ob)
+                    IBar(ck, 4, 8.5, 5, 1.8, WHITE, 45)
+                    IBar(ck, 8.5, 7, 9, 1.8, WHITE, -50)
+                end
+                Interact(ob, true)
+                if on then
+                    local osc = New("UIScale", { Scale = 0.9 }, ob)
+                    Tween(osc, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+                else
+                    ob.MouseEnter:Connect(function() Tween(ob, 0.15, { BackgroundTransparency = 0.4 }) end)
+                    ob.MouseLeave:Connect(function() Tween(ob, 0.2, { BackgroundTransparency = 0.6 }) end)
+                end
+                ob.MouseButton1Click:Connect(function()
+                    if not sel then return end
+                    W:SetPinBar(sel, idx > 0 and idx or nil)
+                end)
+            end
+        end
+        local lastSel = nil
+        local function renderRight()
+            local e = sel and EntryByKey(sel)
+            if sel ~= lastSel then
+                lastSel = sel
+                RP.Position = UDim2.new(0.42, 14, 0, 68)
+                Tween(RP, 0.35, { Position = UDim2.new(0.42, 0, 0, 68) }, Enum.EasingStyle.Quint)
+                cScale.Scale = 0.7
+                Tween(cScale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+            end
+            for _, c in ipairs(cIconIn:GetChildren()) do c:Destroy() end
+            if not e then
+                cTitle.Text = ""
+                cPath.Text = ""
+                cKind.Visible = false
+                RP.Visible = true
+                return
+            end
+            KindIcon(cIconIn, e.kind, WHITE)
+            cTitle.Text = Tr(e.raw, "func")
+            local path = Tr(e.tab.Raw, "tab") .. " / " .. EN(e.groupTitle)
+            cPath.Text = path
+            cKind.Position = UDim2.new(0, 74 + cPath.TextBounds.X + 10, 0, 41)
+            cKind.Visible = true
+            cKindL.Text = Tr(KIND_LABEL[e.kind] or "Button", "ui")
+            renderBars()
+            local kn = W.PinKeys[sel]
+            if capturing then
+                kboxL.Text = Tr("Press a key...", "ui")
+                kbadgeL.Text = "..."
+            else
+                kboxL.Text = Tr("Click to set shortcut", "ui")
+                kbadgeL.Text = kn or Tr("Not set", "ui")
+            end
+        end
+        local function renderList()
+            for _, c in ipairs(list:GetChildren()) do
+                if c:IsA("GuiObject") then c:Destroy() end
+            end
+            sAll.BackgroundTransparency = selFilter == "all" and 0.05 or 1
+            sPin.BackgroundTransparency = selFilter == "pin" and 0.05 or 1
+            sAll.BackgroundColor3, sPin.BackgroundColor3 = T.Accent, T.Accent
+            sAllL.TextColor3 = selFilter == "all" and Ink(T.Accent) or T.Dim
+            sPinL.TextColor3 = selFilter == "pin" and Ink(T.Accent) or T.Dim
+            local q = selQuery:lower()
+            local order, lastGroup = 0, nil
+            for _, e in ipairs(PinEntries()) do
+                local key = EntryKey(e)
+                local pinned = W.PinBar[key] ~= nil or W.PinKeys[key] ~= nil
+                local title = Tr(e.raw, "func")
+                if (selFilter == "all" or pinned) and (q == "" or title:lower():find(q, 1, true)) then
+                    local gname = Tr(e.tab.Raw, "tab") .. " / " .. EN(e.groupTitle)
+                    if gname ~= lastGroup then
+                        lastGroup = gname
+                        order += 1
+                        local gh = New("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = order }, list)
+                        New("ImageLabel", {
+                            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromOffset(12, 12),
+                            BackgroundTransparency = 1, Image = Flexozy.Lucide["zap"], ImageColor3 = T.Accent,
+                        }, gh)
+                        Label(gh, {
+                            Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -22, 1, 0), Text = gname, TextSize = 10.5,
+                            TextColor3 = T.Muted, TextTruncate = Enum.TextTruncate.AtEnd,
+                        })
+                    end
+                    order += 1
+                    local on = key == sel
+                    local row = New("TextButton", {
+                        Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = on and T.Accent or BLACK, BackgroundTransparency = on and 0.35 or 0.6,
+                        Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = order,
+                    }, list)
+                    Round(row, 12)
+                    Stroke(row, on and T.Accent or WHITE, 1, on and 0.2 or 0.9)
+                    if on then
+                        row.BackgroundTransparency = 0.85
+                        Tween(row, 0.3, { BackgroundTransparency = 0.35 })
+                    else
+                        row.MouseEnter:Connect(function() Tween(row, 0.15, { BackgroundTransparency = 0.45 }) end)
+                        row.MouseLeave:Connect(function() Tween(row, 0.2, { BackgroundTransparency = 0.6 }) end)
+                    end
+                    local ic = New("Frame", {
+                        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(30, 30),
+                        BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0,
+                    }, row)
+                    Round(ic, 15)
+                    KindIcon(ic, e.kind, T.Dim)
+                    Label(row, {
+                        Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -140, 1, 0), Text = title, Font = Enum.Font.GothamBold,
+                        TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd,
+                    })
+                    local kb = New("Frame", {
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, on and -26 or -10, 0.5, 0), Size = UDim2.fromOffset(0, 20),
+                        AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, BorderSizePixel = 0,
+                    }, row)
+                    Round(kb, 10)
+                    Stroke(kb, WHITE, 1, 0.75)
+                    New("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }, kb)
+                    Label(kb, {
+                        Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = Tr(KIND_LABEL[e.kind] or "Button", "ui"),
+                        Font = Enum.Font.GothamSemibold, TextSize = 10, TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Center,
+                    })
+                    if on then
+                        local ar = New("Frame", {
+                            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(12, 12),
+                            BackgroundTransparency = 1,
+                        }, row)
+                        IBar(ar, 4, 4.5, 6, 1.8, WHITE, 45)
+                        IBar(ar, 4, 8, 6, 1.8, WHITE, -45)
+                    end
+                    row.MouseButton1Click:Connect(function()
+                        sel = key
+                        W._pinModalRefresh()
+                    end)
+                end
+            end
+        end
+        function W._pinModalRefresh()
+            if not M.Visible then return end
+            renderList()
+            renderRight()
+        end
+        local openTok = 0
+        function W:OpenPinModal(key)
+            sel = key
+            lastSel = nil
+            capturing = false
+            openTok += 1
+            Back.Visible, M.Visible = true, true
+            Back.BackgroundTransparency = 1
+            M.GroupTransparency = 1
+            mScale.Scale = 0.9
+            Tween(Back, 0.25, { BackgroundTransparency = 0.5 })
+            Tween(M, 0.3, { GroupTransparency = 0 })
+            Tween(mScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+            if W.ToggleLangPanel then W.ToggleLangPanel(false) end
+            renderList()
+            renderRight()
+        end
+        function W:ClosePinModal()
+            capturing = false
+            W._pinKeyCapture = false
+            openTok += 1
+            local tok = openTok
+            Tween(Back, 0.2, { BackgroundTransparency = 1 })
+            Tween(M, 0.2, { GroupTransparency = 1 })
+            Tween(mScale, 0.2, { Scale = 0.94 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            task.delay(0.22, function()
+                if openTok == tok then Back.Visible, M.Visible = false, false end
+            end)
+        end
+        cx.MouseButton1Click:Connect(function() W:ClosePinModal() end)
+        done.MouseButton1Click:Connect(function() W:ClosePinModal() end)
+        Back.MouseButton1Click:Connect(function() W:ClosePinModal() end)
+        sAll.MouseButton1Click:Connect(function() selFilter = "all" W._pinModalRefresh() end)
+        sPin.MouseButton1Click:Connect(function() selFilter = "pin" W._pinModalRefresh() end)
+        sbox:GetPropertyChangedSignal("Text"):Connect(function() selQuery = sbox.Text W._pinModalRefresh() end)
+        table.insert(W.LangFns, function() W._pinModalRefresh() end)
+
+        kbox.MouseButton1Click:Connect(function()
+            if not sel or capturing then return end
+            capturing = true
+            W._pinKeyCapture = true
+            renderRight()
+            task.spawn(function()
+                local hi = false
+                while capturing and M.Visible do
+                    hi = not hi
+                    Tween(kst, 0.45, { Color = T.Accent, Transparency = hi and 0.05 or 0.65 })
+                    task.wait(0.45)
+                end
+                Tween(kst, 0.2, { Color = WHITE, Transparency = 0.75 })
+            end)
+            local c
+            c = UIS.InputBegan:Connect(function(i)
+                if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
+                c:Disconnect()
+                capturing = false
+                task.defer(function() W._pinKeyCapture = false end)
+                if i.KeyCode ~= Enum.KeyCode.Escape then
+                    W:SetPinKey(sel, i.KeyCode.Name)
+                else
+                    renderRight()
+                end
+            end)
+        end)
+        kclear.MouseButton1Click:Connect(function()
+            if sel then W:SetPinKey(sel, nil) end
+        end)
+        rn.MouseButton1Click:Connect(function()
+            local cur = sel and W.PinBar[sel]
+            if not cur then
+                W:Notify({ Title = "Quick bar", Content = "Choose which bar the control appears on", Type = "Warning", Force = true })
+                return
+            end
+            renameBox.Text = W.BarNames[cur]
+            renameBox.Visible = true
+            renameBox:CaptureFocus()
+            renameBox.FocusLost:Once(function()
+                renameBox.Visible = false
+                local nm = renameBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+                if nm ~= "" then
+                    W.BarNames[cur] = nm:sub(1, 22)
+                    Touch()
+                end
+            end)
+        end)
+    end
 
     function W:BuildQuickBar(sub)
         local qg = sub:Group("Quick bar", "Left", { Compact = true, Icon = "zap" })
@@ -3809,18 +4403,64 @@ function Flexozy:CreateWindow(cfg)
             Title = "Shortcut keys", Desc = "Use keys assigned to pinned functions", Default = true, Flag = "UI.QB.KeysOn",
             Callback = function(v) W.QBKeysOn = v end,
         })
+        -- แถบที่มองเห็นได้ : ปุ่มเลข 1-5
+        do
+            local vrow = New("Frame", {
+                Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = qg.Ord(),
+            }, qg.Card)
+            qg.Flat(vrow)
+            local vl = Label(vrow, {
+                Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -190, 1, 0), Text = "", Font = Enum.Font.GothamSemibold, TextSize = 13,
+            })
+            Loc("Visible bars", "ui", function(t) vl.Text = t end)
+            local chips = {}
+            local function paintChips()
+                for i, ch in ipairs(chips) do
+                    local on = W.QBVis[i] ~= false
+                    ch.btn.BackgroundColor3 = on and T.Accent or T.Field
+                    ch.btn.BackgroundTransparency = on and 0.35 or 0.3
+                    ch.L.TextColor3 = on and T.Text or T.Muted
+                end
+            end
+            for i = 1, NBARS do
+                local ch = New("TextButton", {
+                    AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(10 + (NBARS - i) * 32), 0.5, 0), Size = UDim2.fromOffset(28, 28),
+                    Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+                }, vrow)
+                Round(ch, 9)
+                local chL = Label(ch, {
+                    Size = UDim2.fromScale(1, 1), Text = tostring(i), TextXAlignment = Enum.TextXAlignment.Center,
+                    Font = Enum.Font.GothamBold, TextSize = 12, TextTruncate = Enum.TextTruncate.None,
+                })
+                Interact(ch, true)
+                chips[i] = { btn = ch, L = chL }
+                ch.MouseButton1Click:Connect(function()
+                    W.QBVis[i] = not (W.QBVis[i] ~= false)
+                    local s = {}
+                    for j = 1, NBARS do s[j] = W.QBVis[j] ~= false and "1" or "0" end
+                    FlagSet("UI.QB.Vis", table.concat(s))
+                    paintChips()
+                    W:_qbRebuild()
+                end)
+            end
+            paintChips()
+            Themed(paintChips)
+            local prev = W.Setters["UI.QB.Vis"]
+            W.Setters["UI.QB.Vis"] = function(v, silent)
+                prev(v, silent)
+                paintChips()
+            end
+        end
         qg:Slider({
             Title = "Bar size", Min = 50, Max = 150, Step = 5, Default = 100, Suffix = "%", Flag = "UI.QB.Scale",
-            Callback = function(v) qbScale.Scale = v / 100 end,
+            Callback = function(v) W:_qbScale(v) end,
         })
-        qg:Button({ Title = "Reset position", Button = "Reset", Callback = function()
-            QBar.Position = UDim2.new(1, -(QB_W + 24), 0, 140)
-        end })
+        qg:Button({ Title = "Reset position", Button = "Reset", Callback = function() W:_qbResetPos() end })
         qg:Button({ Title = "Reset pins & keys", Button = "Reset", Danger = true, Callback = function()
-            W.Pins, W.PinKeys = {}, {}
+            W.PinBar, W.PinKeys = {}, {}
             SavePins()
             W:_qbRebuild()
-            W._pinListRefresh()
+            if W._pinListRefresh then W._pinListRefresh() end
         end })
 
         local pg = sub:Group("PIN & KEYBINDS", "Right", { Compact = true, Icon = "map-pin" })
@@ -3862,7 +4502,7 @@ function Flexozy:CreateWindow(cfg)
         }, sr)
         Round(seg, 10)
         local filter = "all"
-        local function SegB(x, w, key, text)
+        local function SegB(x, w, text)
             local b = New("TextButton", {
                 Position = UDim2.new(x, x == 0 and 3 or 0, 0, 3), Size = UDim2.new(w, -3, 1, -6), BackgroundColor3 = T.Accent,
                 BackgroundTransparency = 1, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
@@ -3875,8 +4515,8 @@ function Flexozy:CreateWindow(cfg)
             Loc(text, "ui", function(t) l.Text = t end)
             return b, l
         end
-        local sAll, sAllL = SegB(0, 0.5, "all", "All")
-        local sPin, sPinL = SegB(0.5, 0.5, "pin", "Pinned only")
+        local sAll, sAllL = SegB(0, 0.5, "All")
+        local sPin, sPinL = SegB(0.5, 0.5, "Pinned only")
 
         local holder = New("Frame", { Size = UDim2.new(1, 0, 0, 340), BackgroundTransparency = 1, LayoutOrder = pg.Ord() }, card)
         local list = New("ScrollingFrame", {
@@ -3887,28 +4527,26 @@ function Flexozy:CreateWindow(cfg)
         New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, list)
         New("UIPadding", { PaddingRight = UDim.new(0, 6) }, list)
 
-        local function paintSeg()
+        local function refresh()
+            for _, c in ipairs(list:GetChildren()) do
+                if c:IsA("GuiObject") then c:Destroy() end
+            end
             sAll.BackgroundTransparency = filter == "all" and 0.05 or 1
             sPin.BackgroundTransparency = filter == "pin" and 0.05 or 1
             sAll.BackgroundColor3, sPin.BackgroundColor3 = T.Accent, T.Accent
             sAllL.TextColor3 = filter == "all" and Ink(T.Accent) or T.Dim
             sPinL.TextColor3 = filter == "pin" and Ink(T.Accent) or T.Dim
-        end
-
-        local function refresh()
-            for _, c in ipairs(list:GetChildren()) do
-                if c:IsA("GuiObject") then c:Destroy() end
-            end
-            paintSeg()
-            local nk = 0
+            local np, nk = 0, 0
+            for _ in pairs(W.PinBar) do np += 1 end
             for _ in pairs(W.PinKeys) do nk += 1 end
-            pinCnt.Text = Tr("Pinned", "ui") .. "  " .. #W.Pins
+            pinCnt.Text = Tr("Pinned", "ui") .. "  " .. np
             keyCnt.Text = Tr("Keys", "ui") .. "  " .. nk
             local q = sbox.Text:lower()
             local order, shown, lastGroup = 0, 0, nil
             for _, e in ipairs(PinEntries()) do
                 local key = EntryKey(e)
-                local pinned = table.find(W.Pins, key) ~= nil
+                local bi, kn = W.PinBar[key], W.PinKeys[key]
+                local pinned = bi ~= nil or kn ~= nil
                 local title = Tr(e.raw, "func")
                 if (filter == "all" or pinned) and (q == "" or title:lower():find(q, 1, true)) then
                     local gname = Tr(e.tab.Raw, "tab") .. " / " .. EN(e.groupTitle)
@@ -3928,52 +4566,23 @@ function Flexozy:CreateWindow(cfg)
                     }, list)
                     Round(row, 12)
                     Stroke(row, pinned and T.Accent or T.Stroke, 1, pinned and 0.4 or 0.6)
-                    local canKey = e.kind ~= "Slider"
                     Label(row, {
-                        Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, canKey and -190 or -110, 1, 0), Text = title,
+                        Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -112, 1, 0), Text = title,
                         Font = Enum.Font.GothamBold, TextSize = 12.5, TextTruncate = Enum.TextTruncate.AtEnd,
                     })
                     local pb = New("TextButton", {
-                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(78, 26),
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(86, 26),
                         BackgroundColor3 = pinned and T.Accent or T.Field, BackgroundTransparency = pinned and 0.55 or 0.2,
                         Text = "", AutoButtonColor = false, BorderSizePixel = 0,
                     }, row)
                     Round(pb, 13)
                     Label(pb, {
-                        Size = UDim2.fromScale(1, 1), Text = pinned and "PINNED" or "+ PIN", TextXAlignment = Enum.TextXAlignment.Center,
-                        Font = Enum.Font.GothamBold, TextSize = 10.5, TextTruncate = Enum.TextTruncate.None,
+                        Size = UDim2.fromScale(1, 1), Text = bi and ("BAR " .. bi) or (kn and "KEY" or "+ PIN"),
+                        TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 10.5,
+                        TextTruncate = Enum.TextTruncate.None,
                     })
                     Interact(pb, true)
-                    pb.MouseButton1Click:Connect(function() W:SetPinned(key, not pinned) end)
-                    if pinned and canKey then
-                        local kb = New("TextButton", {
-                            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -92, 0.5, 0), Size = UDim2.fromOffset(74, 26),
-                            BackgroundColor3 = T.Field, BackgroundTransparency = 0.2, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
-                        }, row)
-                        Round(kb, 13)
-                        local kl = Label(kb, {
-                            Size = UDim2.fromScale(1, 1), Text = W.PinKeys[key] or "KEY", TextXAlignment = Enum.TextXAlignment.Center,
-                            Font = Enum.Font.GothamBold, TextSize = 10.5, TextTruncate = Enum.TextTruncate.AtEnd,
-                        })
-                        Interact(kb, true)
-                        kb.MouseButton1Click:Connect(function()
-                            kl.Text = "..."
-                            W._pinKeyCapture = true
-                            local c
-                            c = UIS.InputBegan:Connect(function(i)
-                                if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
-                                c:Disconnect()
-                                task.defer(function() W._pinKeyCapture = false end)
-                                if i.KeyCode == Enum.KeyCode.Escape then
-                                    W.PinKeys[key] = nil
-                                else
-                                    W.PinKeys[key] = i.KeyCode.Name
-                                end
-                                SavePins()
-                                refresh()
-                            end)
-                        end)
-                    end
+                    pb.MouseButton1Click:Connect(function() W:OpenPinModal(key) end)
                 end
             end
             if shown == 0 then
