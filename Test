@@ -96,8 +96,8 @@ local T = {
 }
 
 local THEMES = {
-    { Name = { EN = "Midnight", TH = "เที่ยงคืน" },     Accent = C(96, 165, 250),  Window = C(18, 22, 34),  Side1 = C(24, 30, 46),  Side2 = C(9, 11, 18) },
-    { Name = { EN = "Violet", TH = "ม่วงฝ้า" },          Accent = C(124, 92, 255),  Window = C(28, 32, 42),  Side1 = C(22, 27, 40),  Side2 = C(8, 10, 16) },
+    { Name = { EN = "Midnight", TH = "รูปตอนเที่ยงคืน" },     Accent = C(96, 165, 250),  Window = C(18, 22, 34),  Side1 = C(24, 30, 46),  Side2 = C(9, 11, 18) },
+    { Name = { EN = "Violet", TH = "มะเดื่อฟ้า" },          Accent = C(124, 92, 255),  Window = C(28, 32, 42),  Side1 = C(22, 27, 40),  Side2 = C(8, 10, 16) },
     { Name = { EN = "Blackberry", TH = "แบล็กเบอร์รี่" }, Accent = C(168, 85, 247),  Window = C(24, 18, 34),  Side1 = C(34, 24, 48),  Side2 = C(10, 7, 16) },
     { Name = { EN = "Blueberry", TH = "บลูเบอร์รี่" },    Accent = C(59, 130, 246),  Window = C(20, 26, 44),  Side1 = C(26, 36, 64),  Side2 = C(9, 12, 24) },
     { Name = { EN = "Ocean", TH = "มหาสมุทร" },           Accent = C(6, 182, 212),   Window = C(16, 30, 38),  Side1 = C(20, 44, 54),  Side2 = C(7, 14, 18) },
@@ -327,10 +327,108 @@ local function MakeDraggable(handle, target, conn, can)
     return function() return moved end
 end
 
+local LANGS = {
+    { code = "EN",    name = "Off (English)",          native = "English", general = true, icon = "off" },
+    { code = "AUTO",  name = "Auto (Roblox language)", native = { EN = "Your Roblox language", TH = "ภาษา Roblox ของคุณ" }, general = true, icon = "auto" },
+    { code = "ES",    name = "Spanish",    native = "Español" },
+    { code = "PT",    name = "Portuguese", native = "Português" },
+    { code = "FR",    name = "French",     native = "Français" },
+    { code = "DE",    name = "German",     native = "Deutsch" },
+    { code = "IT",    name = "Italian",    native = "Italiano" },
+    { code = "RU",    name = "Russian",    native = "Русский" },
+    { code = "TH",    name = "Thai",       native = "ไทย" },
+    { code = "JA",    name = "Japanese",   native = "日本語" },
+    { code = "KO",    name = "Korean",     native = "한국어" },
+    { code = "ZH_CN", name = "Chinese (Simplified)",  native = "简体中文" },
+    { code = "ZH_TW", name = "Chinese (Traditional)", native = "繁體中文" },
+    { code = "AR",    name = "Arabic",     native = "العربية" },
+    { code = "TR",    name = "Turkish",    native = "Türkçe" },
+    { code = "VI",    name = "Vietnamese", native = "Tiếng Việt" },
+    { code = "ID",    name = "Indonesian", native = "Bahasa Indonesia" },
+    { code = "PL",    name = "Polish",     native = "Polski" },
+    { code = "NL",    name = "Dutch",      native = "Nederlands" },
+}
+local LANG_CODES, LANG_BY_CODE = {}, {}
+for _, l in ipairs(LANGS) do LANG_CODES[l.code] = true LANG_BY_CODE[l.code] = l end
+
+local FLAGDEFS = {
+    EN    = { "h", { C(178, 34, 52), WHITE, C(178, 34, 52), WHITE, C(178, 34, 52), WHITE, C(178, 34, 52) }, canton = C(60, 59, 110) },
+    ES    = { "h", { C(170, 21, 27), C(241, 191, 0), C(170, 21, 27) }, { 1, 2, 1 } },
+    PT    = { "v", { C(0, 102, 0), C(214, 0, 28) }, { 2, 3 }, dot = C(255, 204, 0), dotSize = 0.34 },
+    FR    = { "v", { C(0, 85, 164), WHITE, C(239, 65, 53) } },
+    DE    = { "h", { C(20, 20, 20), C(221, 0, 0), C(255, 206, 0) } },
+    IT    = { "v", { C(0, 146, 70), WHITE, C(206, 43, 55) } },
+    RU    = { "h", { WHITE, C(0, 57, 166), C(213, 43, 30) } },
+    TH    = { "h", { C(165, 25, 49), WHITE, C(45, 42, 74), WHITE, C(165, 25, 49) }, { 1, 1, 2, 1, 1 } },
+    JA    = { "h", { WHITE }, dot = C(188, 0, 45), dotSize = 0.46 },
+    KO    = { "h", { WHITE }, dot = C(205, 46, 58), dotSize = 0.42 },
+    ZH_CN = { "h", { C(222, 41, 16) }, dot = C(255, 222, 0), dotSize = 0.3, dotPos = { 0.3, 0.3 } },
+    ZH_TW = { "h", { C(254, 0, 0) }, dot = WHITE, dotSize = 0.3, dotPos = { 0.3, 0.3 } },
+    AR    = { "h", { C(0, 122, 61) }, dot = WHITE, dotSize = 0.24 },
+    TR    = { "h", { C(227, 10, 23) }, dot = WHITE, dotSize = 0.44 },
+    VI    = { "h", { C(218, 37, 29) }, dot = C(255, 255, 0), dotSize = 0.4 },
+    ID    = { "h", { C(206, 17, 38), WHITE } },
+    PL    = { "h", { WHITE, C(220, 20, 60) } },
+    NL    = { "h", { C(174, 28, 40), WHITE, C(33, 70, 139) } },
+}
+
+-- ธงกลม (CanvasGroup เพื่อให้ถูกตัดตามขอบมน)
+local function FlagIcon(parent, code, s, props)
+    local d = FLAGDEFS[code]
+    local host = New("CanvasGroup", {
+        Size = UDim2.fromOffset(s, s), BackgroundColor3 = C(40, 44, 56), BorderSizePixel = 0,
+    }, parent)
+    for k, v in pairs(props or {}) do host[k] = v end
+    Round(host, s)
+    if not d then return host end
+    local cols, w = d[2], d[3]
+    local total = 0
+    for i = 1, #cols do total += (w and w[i] or 1) end
+    local acc = 0
+    for i, col in ipairs(cols) do
+        local part = (w and w[i] or 1) / total
+        New("Frame", {
+            BackgroundColor3 = col, BorderSizePixel = 0,
+            Position = d[1] == "h" and UDim2.fromScale(0, acc) or UDim2.fromScale(acc, 0),
+            Size = d[1] == "h" and UDim2.fromScale(1, part + 0.01) or UDim2.fromScale(part + 0.01, 1),
+        }, host)
+        acc += part
+    end
+    if d.canton then
+        New("Frame", { Size = UDim2.fromScale(0.5, 0.57), BackgroundColor3 = d.canton, BorderSizePixel = 0 }, host)
+    end
+    if d.dot then
+        local ds = d.dotSize or 0.4
+        local dp = d.dotPos or { 0.5, 0.5 }
+        local dot = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(dp[1], dp[2]),
+            Size = UDim2.fromScale(ds, ds), BackgroundColor3 = d.dot, BorderSizePixel = 0,
+        }, host)
+        Round(dot, 999)
+    end
+    return host
+end
+
 local function NormLang(l)
-    l = tostring(l or "EN"):upper()
-    if l == "TH" or l == "THAI" or l == "ไทย" then return "TH" end
+    l = tostring(l or "AUTO"):upper()
+    if l == "THAI" or l == "ไทย" then return "TH" end
+    if l == "ENGLISH" or l == "OFF" then return "EN" end
+    if LANG_CODES[l] then return l end
     return "EN"
+end
+local function ResolveLang(choice)
+    if choice ~= "AUTO" then return choice end
+    -- ภาษาที่ผู้เล่นตั้งไว้ใน Roblox (LocalPlayer.LocaleId) ก่อน แล้วค่อย fallback เป็น RobloxLocaleId
+    local ok, id = pcall(function() return game:GetService("Players").LocalPlayer.LocaleId end)
+    if not ok or tostring(id or "") == "" then
+        ok, id = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
+    end
+    id = ok and tostring(id or ""):lower() or ""
+    if id == "zh-tw" or id == "zh-hk" then return "ZH_TW" end
+    local pre = id:sub(1, 2)
+    if pre == "zh" then return "ZH_CN" end
+    local c = pre:upper()
+    return LANG_CODES[c] and c or "EN"
 end
 local function NormScope(sc)
     if sc == "Tabs" or sc == "Functions" then return sc end
@@ -383,6 +481,26 @@ local function ToastIcon(parent, name, s, x, y, color)
     return root
 end
 
+local LANG_KEYS = {"General","Profile","Webhook","Quick bar","Join & Stay","Auto execute","Auto reconnect","Interface","Mute game sounds","UI scale","Show / Hide UI","Transparent background","Transparency","Tone","Dim game","Disable notifications","FPS & Ping","Server","Players","Ping","Server age","Job ID","Paste server Job ID...","Join Job ID","Copy current Job ID","Rejoin server","Hop to","Server hop","Join","Rejoin","Hop","Copy","Theme","Profile name","My profile","Saved profiles","Create profile","Save profile","Load profile","Set default profile","Refresh profiles","Delete profile","Create","Save","Load","Set","Refresh","Delete","Export config","Import config text","Paste config JSON...","Import name","Name for the new config","Import config","Import","Auto-load","All languages","Filter languages...","Languages","Search...","No results","Enable webhook","Webhook URL","Send test","Send","Unload UI","Unload","Reset UI settings","Reset","No quick actions yet","None","Home","Settings"}
+local LANG_PACKS = {
+    ES = {"General","Perfil","Webhook","Barra rápida","Unirse y permanecer","Ejecución automática","Reconexión automática","Interfaz","Silenciar sonidos del juego","Escala de la interfaz","Mostrar / ocultar interfaz","Fondo transparente","Transparencia","Tono","Oscurecer juego","Desactivar notificaciones","FPS y ping","Servidor","Jugadores","Ping","Antigüedad del servidor","ID de trabajo","Pega el Job ID del servidor...","Unirse por Job ID","Copiar Job ID actual","Volver a unirse al servidor","Saltar a","Cambiar de servidor","Unirse","Reunirse","Saltar","Copiar","Tema","Nombre del perfil","Mi perfil","Perfiles guardados","Crear perfil","Guardar perfil","Cargar perfil","Establecer perfil predeterminado","Actualizar perfiles","Eliminar perfil","Crear","Guardar","Cargar","Establecer","Actualizar","Eliminar","Exportar configuración","Texto de configuración a importar","Pega la configuración JSON...","Nombre de importación","Nombre de la nueva configuración","Importar configuración","Importar","Carga automática","Todos los idiomas","Filtrar idiomas...","Idiomas","Buscar...","Sin resultados","Activar webhook","URL del webhook","Enviar prueba","Enviar","Descargar interfaz","Descargar","Restablecer ajustes de interfaz","Restablecer","Aún no hay acciones rápidas","Ninguno","Inicio","Ajustes"},
+    PT = {"Geral","Perfil","Webhook","Barra rápida","Entrar e permanecer","Execução automática","Reconexão automática","Interface","Silenciar sons do jogo","Escala da interface","Mostrar / ocultar interface","Fundo transparente","Transparência","Tom","Escurecer jogo","Desativar notificações","FPS e ping","Servidor","Jogadores","Ping","Idade do servidor","ID do trabalho","Cole o Job ID do servidor...","Entrar pelo Job ID","Copiar Job ID atual","Reentrar no servidor","Pular para","Trocar de servidor","Entrar","Reentrar","Pular","Copiar","Tema","Nome do perfil","Meu perfil","Perfis salvos","Criar perfil","Salvar perfil","Carregar perfil","Definir perfil padrão","Atualizar perfis","Excluir perfil","Criar","Salvar","Carregar","Definir","Atualizar","Excluir","Exportar configuração","Texto da configuração a importar","Cole a configuração JSON...","Nome da importação","Nome da nova configuração","Importar configuração","Importar","Carregamento automático","Todos os idiomas","Filtrar idiomas...","Idiomas","Pesquisar...","Sem resultados","Ativar webhook","URL do webhook","Enviar teste","Enviar","Descarregar interface","Descarregar","Redefinir ajustes da interface","Redefinir","Ainda não há ações rápidas","Nenhum","Início","Configurações"},
+    FR = {"Général","Profil","Webhook","Barre rapide","Rejoindre et rester","Exécution automatique","Reconnexion automatique","Interface","Couper les sons du jeu","Échelle de l'interface","Afficher / masquer l'interface","Fond transparent","Transparence","Teinte","Assombrir le jeu","Désactiver les notifications","FPS et ping","Serveur","Joueurs","Ping","Âge du serveur","ID de job","Collez le Job ID du serveur...","Rejoindre par Job ID","Copier le Job ID actuel","Rejoindre à nouveau le serveur","Aller vers","Changer de serveur","Rejoindre","Rejoindre à nouveau","Changer","Copier","Thème","Nom du profil","Mon profil","Profils enregistrés","Créer un profil","Enregistrer le profil","Charger le profil","Définir le profil par défaut","Actualiser les profils","Supprimer le profil","Créer","Enregistrer","Charger","Définir","Actualiser","Supprimer","Exporter la configuration","Texte de configuration à importer","Collez la configuration JSON...","Nom de l'import","Nom de la nouvelle configuration","Importer la configuration","Importer","Chargement automatique","Toutes les langues","Filtrer les langues...","Langues","Rechercher...","Aucun résultat","Activer le webhook","URL du webhook","Envoyer un test","Envoyer","Décharger l'interface","Décharger","Réinitialiser les réglages","Réinitialiser","Aucune action rapide pour l'instant","Aucun","Accueil","Paramètres"},
+    DE = {"Allgemein","Profil","Webhook","Schnellleiste","Beitreten & Bleiben","Automatisch ausführen","Automatisch neu verbinden","Oberfläche","Spielsounds stummschalten","UI-Skalierung","UI anzeigen / ausblenden","Transparenter Hintergrund","Transparenz","Farbton","Spiel abdunkeln","Benachrichtigungen deaktivieren","FPS & Ping","Server","Spieler","Ping","Server-Alter","Job-ID","Server-Job-ID einfügen...","Per Job-ID beitreten","Aktuelle Job-ID kopieren","Server erneut beitreten","Wechseln zu","Server wechseln","Beitreten","Erneut beitreten","Wechseln","Kopieren","Design","Profilname","Mein Profil","Gespeicherte Profile","Profil erstellen","Profil speichern","Profil laden","Standardprofil festlegen","Profile aktualisieren","Profil löschen","Erstellen","Speichern","Laden","Festlegen","Aktualisieren","Löschen","Konfiguration exportieren","Konfigurationstext importieren","Konfigurations-JSON einfügen...","Importname","Name der neuen Konfiguration","Konfiguration importieren","Importieren","Automatisch laden","Alle Sprachen","Sprachen filtern...","Sprachen","Suchen...","Keine Ergebnisse","Webhook aktivieren","Webhook-URL","Test senden","Senden","UI entladen","Entladen","UI-Einstellungen zurücksetzen","Zurücksetzen","Noch keine Schnellaktionen","Keine","Startseite","Einstellungen"},
+    IT = {"Generale","Profilo","Webhook","Barra rapida","Unisciti e resta","Esecuzione automatica","Riconnessione automatica","Interfaccia","Disattiva i suoni del gioco","Scala interfaccia","Mostra / nascondi interfaccia","Sfondo trasparente","Trasparenza","Tonalità","Oscura il gioco","Disattiva notifiche","FPS e ping","Server","Giocatori","Ping","Età del server","ID lavoro","Incolla il Job ID del server...","Unisciti tramite Job ID","Copia il Job ID attuale","Rientra nel server","Salta a","Cambia server","Unisciti","Rientra","Salta","Copia","Tema","Nome del profilo","Il mio profilo","Profili salvati","Crea profilo","Salva profilo","Carica profilo","Imposta profilo predefinito","Aggiorna profili","Elimina profilo","Crea","Salva","Carica","Imposta","Aggiorna","Elimina","Esporta configurazione","Testo di configurazione da importare","Incolla la configurazione JSON...","Nome importazione","Nome della nuova configurazione","Importa configurazione","Importa","Caricamento automatico","Tutte le lingue","Filtra lingue...","Lingue","Cerca...","Nessun risultato","Attiva webhook","URL del webhook","Invia test","Invia","Scarica interfaccia","Scarica","Ripristina impostazioni interfaccia","Ripristina","Nessuna azione rapida","Nessuno","Home","Impostazioni"},
+    RU = {"Общие","Профиль","Вебхук","Быстрая панель","Вход и пребывание","Автозапуск","Автопереподключение","Интерфейс","Отключить звуки игры","Масштаб интерфейса","Показать / скрыть интерфейс","Прозрачный фон","Прозрачность","Тон","Затемнить игру","Отключить уведомления","FPS и пинг","Сервер","Игроки","Пинг","Возраст сервера","ID задания","Вставьте Job ID сервера...","Войти по Job ID","Копировать текущий Job ID","Перезайти на сервер","Перейти к","Смена сервера","Войти","Перезайти","Прыжок","Копировать","Тема","Название профиля","Мой профиль","Сохранённые профили","Создать профиль","Сохранить профиль","Загрузить профиль","Профиль по умолчанию","Обновить профили","Удалить профиль","Создать","Сохранить","Загрузить","Задать","Обновить","Удалить","Экспорт конфигурации","Текст конфигурации для импорта","Вставьте JSON конфигурации...","Имя импорта","Название новой конфигурации","Импорт конфигурации","Импорт","Автозагрузка","Все языки","Фильтр языков...","Языки","Поиск...","Нет результатов","Включить вебхук","URL вебхука","Отправить тест","Отправить","Выгрузить интерфейс","Выгрузить","Сбросить настройки интерфейса","Сбросить","Быстрых действий пока нет","Нет","Главная","Настройки"},
+    JA = {"一般","プロフィール","Webhook","クイックバー","参加と滞在","自動実行","自動再接続","インターフェース","ゲーム音をミュート","UIスケール","UIの表示 / 非表示","背景を透明にする","透明度","トーン","ゲームを暗くする","通知を無効にする","FPSとPing","サーバー","プレイヤー","Ping","サーバー稼働時間","ジョブID","サーバーのジョブIDを貼り付け...","ジョブIDで参加","現在のジョブIDをコピー","サーバーに再参加","移動先","サーバーホップ","参加","再参加","ホップ","コピー","テーマ","プロフィール名","マイプロフィール","保存済みプロフィール","プロフィールを作成","プロフィールを保存","プロフィールを読み込む","既定のプロフィールに設定","プロフィールを更新","プロフィールを削除","作成","保存","読み込み","設定","更新","削除","設定をエクスポート","インポートする設定テキスト","設定のJSONを貼り付け...","インポート名","新しい設定の名前","設定をインポート","インポート","自動読み込み","すべての言語","言語を絞り込む...","言語","検索...","結果なし","Webhookを有効化","WebhookのURL","テスト送信","送信","UIをアンロード","アンロード","UI設定をリセット","リセット","クイックアクションはまだありません","なし","ホーム","設定"},
+    KO = {"일반","프로필","웹훅","빠른 바","참가 및 유지","자동 실행","자동 재연결","인터페이스","게임 소리 끄기","UI 크기","UI 표시 / 숨기기","투명 배경","투명도","색조","게임 어둡게","알림 끄기","FPS 및 핑","서버","플레이어","핑","서버 가동 시간","작업 ID","서버 Job ID를 붙여넣으세요...","Job ID로 참가","현재 Job ID 복사","서버에 다시 참가","이동 대상","서버 이동","참가","다시 참가","이동","복사","테마","프로필 이름","내 프로필","저장된 프로필","프로필 만들기","프로필 저장","프로필 불러오기","기본 프로필 설정","프로필 새로고침","프로필 삭제","만들기","저장","불러오기","설정","새로고침","삭제","설정 내보내기","가져올 설정 텍스트","설정 JSON을 붙여넣으세요...","가져오기 이름","새 설정 이름","설정 가져오기","가져오기","자동 불러오기","모든 언어","언어 필터...","언어","검색...","결과 없음","웹훅 사용","웹훅 URL","테스트 전송","전송","UI 언로드","언로드","UI 설정 초기화","초기화","아직 빠른 동작이 없습니다","없음","홈","설정"},
+    ZH_CN = {"常规","配置文件","Webhook","快捷栏","加入与停留","自动执行","自动重连","界面","游戏静音","界面缩放","显示 / 隐藏界面","透明背景","透明度","色调","游戏调暗","关闭通知","FPS 和延迟","服务器","玩家","延迟","服务器运行时间","任务 ID","粘贴服务器 Job ID...","通过 Job ID 加入","复制当前 Job ID","重新加入服务器","跳转到","切换服务器","加入","重新加入","切换","复制","主题","配置文件名称","我的配置文件","已保存的配置文件","创建配置文件","保存配置文件","加载配置文件","设为默认配置文件","刷新配置文件","删除配置文件","创建","保存","加载","设置","刷新","删除","导出配置","要导入的配置文本","粘贴配置 JSON...","导入名称","新配置的名称","导入配置","导入","自动加载","所有语言","筛选语言...","语言","搜索...","无结果","启用 Webhook","Webhook 地址","发送测试","发送","卸载界面","卸载","重置界面设置","重置","暂无快捷操作","无","主页","设置"},
+    ZH_TW = {"一般","設定檔","Webhook","快捷列","加入與停留","自動執行","自動重新連線","介面","遊戲靜音","介面縮放","顯示 / 隱藏介面","透明背景","透明度","色調","遊戲調暗","關閉通知","FPS 與延遲","伺服器","玩家","延遲","伺服器運行時間","任務 ID","貼上伺服器 Job ID...","透過 Job ID 加入","複製目前 Job ID","重新加入伺服器","跳轉到","切換伺服器","加入","重新加入","切換","複製","主題","設定檔名稱","我的設定檔","已儲存的設定檔","建立設定檔","儲存設定檔","載入設定檔","設為預設設定檔","重新整理設定檔","刪除設定檔","建立","儲存","載入","設定","重新整理","刪除","匯出設定","要匯入的設定文字","貼上設定 JSON...","匯入名稱","新設定的名稱","匯入設定","匯入","自動載入","所有語言","篩選語言...","語言","搜尋...","無結果","啟用 Webhook","Webhook 網址","傳送測試","傳送","卸載介面","卸載","重設介面設定","重設","尚無快捷操作","無","首頁","設定"},
+    AR = {"عام","الملف الشخصي","ويب هوك","الشريط السريع","الانضمام والبقاء","تنفيذ تلقائي","إعادة اتصال تلقائية","الواجهة","كتم أصوات اللعبة","حجم الواجهة","إظهار / إخفاء الواجهة","خلفية شفافة","الشفافية","النغمة","تعتيم اللعبة","تعطيل الإشعارات","FPS والبنج","الخادم","اللاعبون","البنج","عمر الخادم","معرّف المهمة","الصق Job ID للخادم...","انضم عبر Job ID","نسخ Job ID الحالي","إعادة الانضمام للخادم","انتقل إلى","تبديل الخادم","انضمام","إعادة الانضمام","تبديل","نسخ","السمة","اسم الملف الشخصي","ملفي الشخصي","الملفات المحفوظة","إنشاء ملف شخصي","حفظ الملف الشخصي","تحميل الملف الشخصي","تعيين الملف الافتراضي","تحديث الملفات","حذف الملف الشخصي","إنشاء","حفظ","تحميل","تعيين","تحديث","حذف","تصدير الإعدادات","نص الإعدادات للاستيراد","الصق JSON الإعدادات...","اسم الاستيراد","اسم الإعداد الجديد","استيراد الإعدادات","استيراد","تحميل تلقائي","كل اللغات","تصفية اللغات...","اللغات","بحث...","لا نتائج","تفعيل ويب هوك","رابط ويب هوك","إرسال اختبار","إرسال","إلغاء تحميل الواجهة","إلغاء التحميل","إعادة ضبط إعدادات الواجهة","إعادة ضبط","لا توجد إجراءات سريعة بعد","لا شيء","الرئيسية","الإعدادات"},
+    TR = {"Genel","Profil","Webhook","Hızlı çubuk","Katıl ve kal","Otomatik çalıştır","Otomatik yeniden bağlan","Arayüz","Oyun seslerini kapat","Arayüz ölçeği","Arayüzü göster / gizle","Şeffaf arka plan","Şeffaflık","Ton","Oyunu karart","Bildirimleri kapat","FPS ve ping","Sunucu","Oyuncular","Ping","Sunucu yaşı","İş Kimliği","Sunucu Job ID'sini yapıştır...","Job ID ile katıl","Mevcut Job ID'yi kopyala","Sunucuya yeniden katıl","Geç","Sunucu değiştir","Katıl","Yeniden katıl","Geç","Kopyala","Tema","Profil adı","Profilim","Kayıtlı profiller","Profil oluştur","Profili kaydet","Profili yükle","Varsayılan profili ayarla","Profilleri yenile","Profili sil","Oluştur","Kaydet","Yükle","Ayarla","Yenile","Sil","Yapılandırmayı dışa aktar","İçe aktarılacak yapılandırma metni","Yapılandırma JSON'unu yapıştır...","İçe aktarma adı","Yeni yapılandırmanın adı","Yapılandırmayı içe aktar","İçe aktar","Otomatik yükle","Tüm diller","Dilleri filtrele...","Diller","Ara...","Sonuç yok","Webhook'u etkinleştir","Webhook URL'si","Test gönder","Gönder","Arayüzü kaldır","Kaldır","Arayüz ayarlarını sıfırla","Sıfırla","Henüz hızlı eylem yok","Yok","Ana sayfa","Ayarlar"},
+    VI = {"Chung","Hồ sơ","Webhook","Thanh nhanh","Tham gia & ở lại","Tự động thực thi","Tự động kết nối lại","Giao diện","Tắt âm thanh game","Tỉ lệ giao diện","Hiện / ẩn giao diện","Nền trong suốt","Độ trong suốt","Tông màu","Làm tối game","Tắt thông báo","FPS & Ping","Máy chủ","Người chơi","Ping","Tuổi máy chủ","ID công việc","Dán Job ID máy chủ...","Vào bằng Job ID","Sao chép Job ID hiện tại","Vào lại máy chủ","Chuyển tới","Đổi máy chủ","Tham gia","Vào lại","Chuyển","Sao chép","Chủ đề","Tên hồ sơ","Hồ sơ của tôi","Hồ sơ đã lưu","Tạo hồ sơ","Lưu hồ sơ","Tải hồ sơ","Đặt hồ sơ mặc định","Làm mới hồ sơ","Xóa hồ sơ","Tạo","Lưu","Tải","Đặt","Làm mới","Xóa","Xuất cấu hình","Văn bản cấu hình để nhập","Dán JSON cấu hình...","Tên nhập","Tên cho cấu hình mới","Nhập cấu hình","Nhập","Tự động tải","Tất cả ngôn ngữ","Lọc ngôn ngữ...","Ngôn ngữ","Tìm kiếm...","Không có kết quả","Bật webhook","URL webhook","Gửi thử","Gửi","Gỡ giao diện","Gỡ","Đặt lại cài đặt giao diện","Đặt lại","Chưa có thao tác nhanh","Không có","Trang chủ","Cài đặt"},
+    ID = {"Umum","Profil","Webhook","Bilah cepat","Gabung & tetap","Eksekusi otomatis","Sambung ulang otomatis","Antarmuka","Bisukan suara game","Skala UI","Tampilkan / sembunyikan UI","Latar transparan","Transparansi","Nada","Gelapkan game","Nonaktifkan notifikasi","FPS & Ping","Server","Pemain","Ping","Usia server","ID tugas","Tempel Job ID server...","Gabung dengan Job ID","Salin Job ID saat ini","Gabung ulang server","Pindah ke","Pindah server","Gabung","Gabung ulang","Pindah","Salin","Tema","Nama profil","Profil saya","Profil tersimpan","Buat profil","Simpan profil","Muat profil","Setel profil default","Segarkan profil","Hapus profil","Buat","Simpan","Muat","Setel","Segarkan","Hapus","Ekspor konfigurasi","Teks konfigurasi untuk diimpor","Tempel JSON konfigurasi...","Nama impor","Nama untuk konfigurasi baru","Impor konfigurasi","Impor","Muat otomatis","Semua bahasa","Filter bahasa...","Bahasa","Cari...","Tidak ada hasil","Aktifkan webhook","URL webhook","Kirim tes","Kirim","Bongkar UI","Bongkar","Atur ulang pengaturan UI","Atur ulang","Belum ada aksi cepat","Tidak ada","Beranda","Pengaturan"},
+    PL = {"Ogólne","Profil","Webhook","Szybki pasek","Dołącz i zostań","Automatyczne wykonanie","Automatyczne połączenie","Interfejs","Wycisz dźwięki gry","Skala interfejsu","Pokaż / ukryj interfejs","Przezroczyste tło","Przezroczystość","Ton","Przyciemnij grę","Wyłącz powiadomienia","FPS i ping","Serwer","Gracze","Ping","Wiek serwera","ID zadania","Wklej Job ID serwera...","Dołącz przez Job ID","Kopiuj bieżące Job ID","Dołącz ponownie do serwera","Przejdź do","Zmiana serwera","Dołącz","Dołącz ponownie","Przeskocz","Kopiuj","Motyw","Nazwa profilu","Mój profil","Zapisane profile","Utwórz profil","Zapisz profil","Wczytaj profil","Ustaw profil domyślny","Odśwież profile","Usuń profil","Utwórz","Zapisz","Wczytaj","Ustaw","Odśwież","Usuń","Eksportuj konfigurację","Tekst konfiguracji do importu","Wklej JSON konfiguracji...","Nazwa importu","Nazwa nowej konfiguracji","Importuj konfigurację","Importuj","Automatyczne wczytywanie","Wszystkie języki","Filtruj języki...","Języki","Szukaj...","Brak wyników","Włącz webhook","Adres URL webhooka","Wyślij test","Wyślij","Wyładuj interfejs","Wyładuj","Zresetuj ustawienia interfejsu","Resetuj","Brak szybkich akcji","Brak","Strona główna","Ustawienia"},
+    NL = {"Algemeen","Profiel","Webhook","Snelbalk","Deelnemen en blijven","Automatisch uitvoeren","Automatisch opnieuw verbinden","Interface","Spelgeluiden dempen","UI-schaal","UI tonen / verbergen","Transparante achtergrond","Transparantie","Tint","Spel verduisteren","Meldingen uitschakelen","FPS en ping","Server","Spelers","Ping","Serverleeftijd","Taak-ID","Plak de Job ID van de server...","Deelnemen via Job ID","Huidige Job ID kopiëren","Server opnieuw betreden","Spring naar","Server wisselen","Deelnemen","Opnieuw deelnemen","Springen","Kopiëren","Thema","Profielnaam","Mijn profiel","Opgeslagen profielen","Profiel maken","Profiel opslaan","Profiel laden","Standaardprofiel instellen","Profielen vernieuwen","Profiel verwijderen","Maken","Opslaan","Laden","Instellen","Vernieuwen","Verwijderen","Configuratie exporteren","Configuratietekst om te importeren","Plak configuratie-JSON...","Importnaam","Naam voor de nieuwe configuratie","Configuratie importeren","Importeren","Automatisch laden","Alle talen","Talen filteren...","Talen","Zoeken...","Geen resultaten","Webhook inschakelen","Webhook-URL","Test verzenden","Verzenden","UI verwijderen","Verwijderen","UI-instellingen resetten","Resetten","Nog geen snelle acties","Geen","Startpagina","Instellingen"},
+}
+
 local DefaultDict = {
     ["Home"] = "หน้าหลัก", ["Main"] = "หลัก", ["Settings"] = "ตั้งค่า",
     ["Good morning"] = "สวัสดีตอนเช้า", ["Good afternoon"] = "สวัสดีตอนบ่าย", ["Good evening"] = "สวัสดีตอนเย็น",
@@ -415,6 +533,27 @@ local DefaultDict = {
     ["Membership"] = "สมาชิก", ["Executor"] = "Executor", ["Place ID"] = "ไอดีแมพ", ["days"] = "วัน",
     ["Copy User ID"] = "คัดลอก User ID", ["Copied"] = "คัดลอกแล้ว", ["Unknown"] = "ไม่ทราบ",
     ["Search..."] = "ค้นหา", ["No results"] = "ไม่พบผลลัพธ์", ["results"] = "รายการ", ["Copy"] = "คัดลอก",
+    ["General"] = "ทั่วไป", ["Webhook"] = "เว็บฮุค", ["Quick bar"] = "บาร์ด่วน",
+    ["Join & Stay"] = "เข้าร่วมและเข้าพัก", ["Auto execute"] = "ดำเนินการอัตโนมัติ", ["Auto reconnect"] = "เชื่อมต่อใหม่อัตโนมัติ",
+    ["Mute game sounds"] = "ปิดเสียงเกม", ["UI scale"] = "มาตราส่วน UI", ["Show / Hide UI"] = "แสดง / ซ่อน UI",
+    ["Transparent background"] = "พื้นหลังโปร่งใส", ["Transparency"] = "ความโปร่งใส", ["Tone"] = "โทน",
+    ["Dim game"] = "ติ่มเกม", ["Disable notifications"] = "ขโมยการแจ้งเตือน", ["FPS & Ping"] = "FPS และปิง",
+    ["Server"] = "เซิร์ฟเวอร์", ["Players "] = "ผู้เล่น", ["Ping"] = "ปิง", ["Server age"] = "อายุเซิร์ฟเวอร์",
+    ["1 Player Server"] = "1 Player Server", ["Job ID"] = "รหัสงาน", ["Paste server Job ID..."] = "วางรหัสงานเซิร์ฟเวอร์...",
+    ["Join Job ID"] = "เข้าร่วมรหัสงาน", ["Copy current Job ID"] = "คัดลอกรหัสงานปัจจุบัน",
+    ["Rejoin server"] = "เข้าร่วมเซิร์ฟเวอร์อีกครั้ง", ["Hop to"] = "กระโดดไปที่", ["Server hop"] = "เซิร์ฟเวอร์ฮอป",
+    ["Join"] = "เข้าร่วม", ["Rejoin"] = "เข้าร่วมอีกครั้ง", ["Hop"] = "ฮอป",
+    ["Profile name"] = "ชื่อโปรไฟล์", ["My profile"] = "โปรไฟล์ของฉัน", ["Saved profiles"] = "โปรไฟล์ที่บันทึกไว้",
+    ["Create profile"] = "สร้างโปรไฟล์", ["Save profile"] = "บันทึกโปรไฟล์", ["Load profile"] = "โหลดโปรไฟล์",
+    ["Set default profile"] = "ตั้งค่าโปรไฟล์เริ่มต้น", ["Refresh profiles"] = "รีเฟรชโปรไฟล์", ["Delete profile"] = "ลบโปรไฟล์",
+    ["Create"] = "สร้าง", ["Save"] = "บันทึก", ["Load"] = "โหลด", ["Set"] = "ตั้งค่า", ["Refresh"] = "รีเฟรช", ["Delete"] = "ลบ",
+    ["Export config"] = "ส่งออกการกำหนดค่า", ["Import config text"] = "นำเข้าข้อความกำหนดค่า",
+    ["Paste config JSON..."] = "วางการกำหนดค่า JSON...", ["Import name"] = "ชื่อการนำเข้า",
+    ["Name for the new config"] = "ชื่อสำหรับการกำหนดค่าใหม่", ["Import config"] = "นำเข้าการกำหนดค่า", ["Import"] = "นำเข้า",
+    ["Auto-load"] = "โหลดอัตโนมัติ",
+    ["All languages"] = "ทุกภาษา", ["Filter languages..."] = "กรองภาษา...", ["Languages"] = "ภาษา", ["Default"] = "Default",
+    ["Webhook URL"] = "URL เว็บฮุค", ["Send test"] = "ส่งทดสอบ", ["Send"] = "ส่ง",
+    ["Enable webhook"] = "เปิดเว็บฮุค", ["Unload"] = "ปิด", ["Reset"] = "รีเซ็ต", ["No quick actions yet"] = "ยังไม่มีทางลัด",
 }
 
 local function Greeting()
@@ -443,9 +582,11 @@ function Flexozy:CreateWindow(cfg)
         size = Vector2.new(860, 540)
     end
     size = Vector2.new(math.max(size.X, 600), math.max(size.Y, 380))
-    local HEADER = 72
+    local HEADER = 60
     local SIDE_W = 232
-    local NAV_TOP = 84
+    local NAV_TOP = 54
+    local FOOT_H = 24
+    local TITLE_H = 44
     local startAccent, startName = ToColor(cfg.Accent or "Violet")
     T.Accent = startAccent or Flexozy.Accents.Violet
     local W = {
@@ -455,7 +596,9 @@ function Flexozy:CreateWindow(cfg)
         UserScale = 1, AutoFit = true, AutoSave = cfg.AutoSave ~= false,
         ConfigName = cfg.ConfigName or "default", Folder = cfg.Folder or "Flexozy",
         NotifyEnabled = true, AccentName = startName or "Violet",
-        Lang = NormLang(cfg.Language), LangScope = NormScope(cfg.LanguageScope), LangFns = {}, Dict = { EN = {}, TH = {} },
+        LangChoice = NormLang(cfg.Language or "AUTO"), Lang = ResolveLang(NormLang(cfg.Language or "AUTO")),
+        LangScope = NormScope(cfg.LanguageScope), LangFns = {}, Dict = { EN = {}, TH = {} },
+        Tone = 0, DimAmt = 0, Sections = {},
         Shown = true, Listening = false, Version = Flexozy.Version, Maximized = false,
         Index = {}, Tips = {},
     }
@@ -550,6 +693,19 @@ function Flexozy:CreateWindow(cfg)
     local function Relang()
         for _, fn in ipairs(W.LangFns) do pcall(fn) end
     end
+    local function FlagSet(flag, v)
+        if flag then
+            W.Flags[flag] = v
+            W:_queueSave()
+        end
+    end
+    local function FlagReg(flag, v, setter)
+        if flag then
+            W.Flags[flag] = v
+            W.Setters[flag] = setter
+            W.Defaults[flag] = v
+        end
+    end
     function W:AddTranslations(map)
         for en, th in pairs(map or {}) do
             W.Dict.TH[en] = th
@@ -558,10 +714,16 @@ function Flexozy:CreateWindow(cfg)
         Relang()
     end
     W:AddTranslations(DefaultDict)
+    for code, list in pairs(LANG_PACKS) do
+        local d = W.Dict[code] or {}
+        W.Dict[code] = d
+        for i, en in ipairs(LANG_KEYS) do d[en] = list[i] end
+    end
+    Relang()
     function W:SetLanguage(l)
-        W.Lang = NormLang(l)
-        local st = W.Setters["UI.Lang"]
-        if st then pcall(st, W.Lang == "TH" and "ไทย" or "English", true) end
+        W.LangChoice = NormLang(l)
+        W.Lang = ResolveLang(W.LangChoice)
+        FlagSet("UI.Lang", W.LangChoice)
         Relang()
     end
     function W:SetLanguageScope(sc)
@@ -606,19 +768,6 @@ function Flexozy:CreateWindow(cfg)
         end
         local st = W.Setters["UI.AutoRejoin"]
         if st then pcall(st, W.AutoRejoin, true) end
-    end
-    local function FlagSet(flag, v)
-        if flag then
-            W.Flags[flag] = v
-            W:_queueSave()
-        end
-    end
-    local function FlagReg(flag, v, setter)
-        if flag then
-            W.Flags[flag] = v
-            W.Setters[flag] = setter
-            W.Defaults[flag] = v
-        end
     end
     local function fsOk()
         return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
@@ -672,7 +821,7 @@ function Flexozy:CreateWindow(cfg)
             for _, p in ipairs(listfiles(W.Folder)) do
                 local s = tostring(p):gsub("\\", "/")
                 local n = s:match("([^/]+)%.json$")
-                if n and not seen[n] and n:sub(1, 5) ~= "logo_" then
+                if n and not seen[n] and n:sub(1, 5) ~= "logo_" and n:sub(1, 1) ~= "_" then
                     seen[n] = true
                     out[#out + 1] = n
                 end
@@ -690,6 +839,18 @@ function Flexozy:CreateWindow(cfg)
     }, parent)
     W.Gui = Gui
 
+    local DimFrame = New("Frame", {
+        Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BackgroundTransparency = 1,
+        BorderSizePixel = 0, Active = false, ZIndex = 0, Visible = false,
+    }, Gui)
+    function W._applyDim()
+        DimFrame.Visible = W.Shown and (W.DimAmt or 0) > 0
+        DimFrame.BackgroundTransparency = 1 - math.clamp(W.DimAmt or 0, 0, 0.9)
+    end
+    function W:SetDim(p)
+        W.DimAmt = math.clamp((tonumber(p) or 0) / 100, 0, 0.9)
+        W._applyDim()
+    end
     local Main = New("Frame", {
         Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(size.X, size.Y), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -788,10 +949,11 @@ function Flexozy:CreateWindow(cfg)
 
     local Body = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, Canvas)
     local SideClip = New("Frame", {
-        Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
+        Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(0, SIDE_W, 1, -(HEADER + FOOT_H)),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
     }, Body)
     local SideBg = New("Frame", {
-        Size = UDim2.new(0, SIDE_W + 60, 1, 0), BackgroundColor3 = WHITE,
+        Position = UDim2.fromOffset(-40, -40), Size = UDim2.new(0, SIDE_W + 100, 1, 80), BackgroundColor3 = WHITE,
         BackgroundTransparency = 0.5, BorderSizePixel = 0,
     }, SideClip)
     local sideGrad = New("UIGradient", {
@@ -800,13 +962,27 @@ function Flexozy:CreateWindow(cfg)
     local sideCorner = Round(SideBg, 32)
     Rim(SideBg, { { 0, 0.6 }, { 0.5, 0.82 }, { 1, 0.58 } })
     local Sidebar = New("Frame", {
-        Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+        Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(0, SIDE_W, 1, -(HEADER + FOOT_H)),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
     }, Body)
-    local Brand = New("Frame", { Size = UDim2.new(1, 0, 0, NAV_TOP), BackgroundTransparency = 1 }, Sidebar)
+    local Header = New("Frame", {
+        Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, HEADER), BackgroundTransparency = 1,
+    }, Canvas)
+    New("Frame", {
+        AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = WHITE, BackgroundTransparency = 0.92, BorderSizePixel = 0,
+    }, Header)
+    local Brand = New("Frame", {
+        Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0, 480, 1, 0), BackgroundTransparency = 1,
+    }, Header)
+    New("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
+        VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
+    }, Brand)
     MakeDraggable(Brand, Main, Conn, function() return not W.Maximized end)
 
     local Logo = New("Frame", {
-        Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(20, 21),
+        Size = UDim2.fromOffset(38, 38), LayoutOrder = 1,
         BackgroundTransparency = 1, BorderSizePixel = 0
     }, Brand)
     local logoText = Label(Logo, {
@@ -817,28 +993,26 @@ function Flexozy:CreateWindow(cfg)
     ApplyLogo(Logo, function() logoText.Visible = false end, LOGO_ID, 0, 0)
 
     local titleLbl = Label(Brand, {
-        Position = UDim2.fromOffset(72, 15), Size = UDim2.new(1, -80, 0, 24), Text = title,
-        Font = Enum.Font.GothamBold, TextSize = 17, TextTruncate = Enum.TextTruncate.None,
+        Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = title, LayoutOrder = 2,
+        Font = Enum.Font.GothamBold, TextSize = 18, TextTruncate = Enum.TextTruncate.None,
+    })
+    Label(Brand, {
+        Size = UDim2.fromOffset(8, 24), Text = "/", LayoutOrder = 3, TextSize = 16, TextColor3 = T.Muted,
+        TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None,
     })
     local titleGrad = New("UIGradient", { Rotation = 0 }, titleLbl)
     Themed(function()
         titleGrad.Color = ColorSequence.new(WHITE, T.Accent:Lerp(WHITE, 0.45))
     end)
-    local brow = New("Frame", {
-        Position = UDim2.fromOffset(72, 44), Size = UDim2.new(1, -78, 0, 18), BackgroundTransparency = 1
-    }, Brand)
-    New("UIListLayout", {
-        FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
-        VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder
-    }, brow)
+    local brow = Brand
     local pillBadge = New("Frame", {
-        Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0,
-        BackgroundColor3 = T.Accent, BackgroundTransparency = 0.78, LayoutOrder = 1
+        Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0,
+        BackgroundColor3 = T.Accent, BackgroundTransparency = 0.78, LayoutOrder = 5
     }, brow)
-    Round(pillBadge, 9)
+    Round(pillBadge, 12)
     New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, pillBadge)
     local badgeLbl = Label(pillBadge, {
-        Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X,
+        Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X,
         Text = "v" .. tostring(cfg.ScriptVersion or Flexozy.Version),
         Font = Enum.Font.GothamBold, TextSize = 11, TextTruncate = Enum.TextTruncate.None,
         TextXAlignment = Enum.TextXAlignment.Center,
@@ -849,11 +1023,11 @@ function Flexozy:CreateWindow(cfg)
     end)
     local MAP_NAME_W = 100
     local nameClip = New("Frame", {
-        Size = UDim2.fromOffset(MAP_NAME_W, 18), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = 2,
+        Size = UDim2.fromOffset(MAP_NAME_W, 18), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = 4,
     }, brow)
     local mapName = Label(nameClip, {
         Size = UDim2.fromOffset(MAP_NAME_W, 18), AutomaticSize = Enum.AutomaticSize.X, Text = game.Name,
-        TextSize = 11, TextColor3 = T.Muted, TextTruncate = Enum.TextTruncate.None,
+        TextSize = 12, TextColor3 = T.Muted, TextTruncate = Enum.TextTruncate.None,
     })
     local marqueeTw
     local function setMapName(nm)
@@ -873,10 +1047,47 @@ function Flexozy:CreateWindow(cfg)
         end)
     end
     setMapName(game.Name)
+    local statusPill = New("Frame", {
+        Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0,
+        BackgroundColor3 = T.Card2, BackgroundTransparency = 0.35, LayoutOrder = 6,
+    }, brow)
+    Round(statusPill, 12)
+    Stroke(statusPill, T.Stroke, 1, 0.5)
+    New("UIPadding", { PaddingLeft = UDim.new(0, 26), PaddingRight = UDim.new(0, 10) }, statusPill)
+    local statusDot = New("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -16, 0.5, 0), Size = UDim2.fromOffset(8, 8),
+        BackgroundColor3 = T.Accent, BorderSizePixel = 0,
+    }, statusPill)
+    Round(statusDot, 4)
+    local statusLbl = Label(statusPill, {
+        Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "Idle",
+        Font = Enum.Font.GothamSemibold, TextSize = 12, TextTruncate = Enum.TextTruncate.None,
+    })
+    local statusCustom = nil
+    Themed(function() statusDot.BackgroundColor3 = statusCustom or T.Accent end)
+    function W:SetStatus(text, color)
+        statusLbl.Text = tostring(text or "Idle")
+        statusCustom = color
+        statusDot.BackgroundColor3 = color or T.Accent
+    end
     task.spawn(function()
         local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
         if ok and info and info.Name and info.Name ~= "" then setMapName(info.Name) end
     end)
+    local NavSearch = New("Frame", {
+        Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 34),
+        BackgroundColor3 = T.Field, BackgroundTransparency = 0.3, BorderSizePixel = 0,
+    }, Sidebar)
+    Round(NavSearch, 12)
+    Stroke(NavSearch, T.Stroke, 1, 0.4)
+    IRing(NavSearch, 12, 10, 11, 11, 6, T.Muted, 1.4)
+    IBar(NavSearch, 25, 22, 5, 1.5, T.Muted, 45)
+    local NavBox = New("TextBox", {
+        Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -44, 1, 0), BackgroundTransparency = 1,
+        Text = "", PlaceholderText = "", PlaceholderColor3 = T.Muted, Font = Enum.Font.GothamMedium, TextSize = 12.5,
+        TextColor3 = T.Text, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
+    }, NavSearch)
+    Loc("Search...", "ui", function(t) NavBox.PlaceholderText = t end)
     local Nav = New("ScrollingFrame", {
         Position = UDim2.fromOffset(10, NAV_TOP), Size = UDim2.new(1, -20, 1, -NAV_TOP - 84),
         BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
@@ -919,7 +1130,7 @@ function Flexozy:CreateWindow(cfg)
     })
 
     local Pop = New("Frame", {
-        Name = "ProfilePopup", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -88),
+        Name = "ProfilePopup", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -(88 + FOOT_H)),
         Size = UDim2.fromOffset(250, 0), AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = C(18, 21, 28), BorderSizePixel = 0, Visible = false, ZIndex = 30,
     }, Canvas)
@@ -1025,22 +1236,50 @@ function Flexozy:CreateWindow(cfg)
         return Footer
     end
 
+    local StatusBar = New("Frame", {
+        AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, FOOT_H),
+        BackgroundColor3 = BLACK, BackgroundTransparency = 0.7, BorderSizePixel = 0, ZIndex = 3,
+    }, Canvas)
+    New("Frame", {
+        Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 0.92,
+        BorderSizePixel = 0, ZIndex = 4,
+    }, StatusBar)
+    local sbDot = New("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(7, 7),
+        BackgroundColor3 = T.Accent, BorderSizePixel = 0, ZIndex = 4,
+    }, StatusBar)
+    Round(sbDot, 4)
+    Themed(function() sbDot.BackgroundColor3 = T.Accent end)
+    local sbLeft = Label(StatusBar, {
+        Position = UDim2.fromOffset(28, 0), Size = UDim2.new(0.5, -28, 1, 0), Text = "", TextSize = 11,
+        TextColor3 = T.Dim, ZIndex = 4,
+    })
+    local sbRight = Label(StatusBar, {
+        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -30, 0, 0), Size = UDim2.new(0.4, 0, 1, 0), Text = "",
+        TextSize = 11, TextColor3 = T.Dim, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4,
+    })
+    local footerText = cfg.FooterText or BRAND_NAME
+    Loc(footerText, "ui", function(t) sbRight.Text = t end)
+    function W._setThemeName(th)
+        W._curTheme = th
+        sbLeft.Text = Tr(th.Name, "func")
+    end
+    table.insert(W.LangFns, function()
+        if W._curTheme then sbLeft.Text = Tr(W._curTheme.Name, "func") end
+    end)
     local Content = New("Frame", {
-        Position = UDim2.fromOffset(SIDE_W + 12, HEADER + 4), Size = UDim2.new(1, -(SIDE_W + 24), 1, -(HEADER + 18)),
+        Position = UDim2.fromOffset(SIDE_W + 12, HEADER + TITLE_H),
+        Size = UDim2.new(1, -(SIDE_W + 24), 1, -(HEADER + TITLE_H + FOOT_H + 6)),
         BackgroundTransparency = 1
     }, Body)
-    local Header = New("Frame", {
-        Position = UDim2.fromOffset(SIDE_W + 12, 0), Size = UDim2.new(1, -(SIDE_W + 24), 0, HEADER),
-        BackgroundTransparency = 1
-    }, Canvas)
     MakeDraggable(Header, Main, Conn, function() return not W.Maximized end)
     local hIcon = New("ImageLabel", {
         Position = UDim2.fromOffset(14, (HEADER - 24) / 2), Size = UDim2.fromOffset(24, 24),
-        BackgroundTransparency = 1, Image = "", ImageColor3 = T.Text,
+        BackgroundTransparency = 1, Image = "", ImageColor3 = T.Text, Visible = false,
     }, Header)
-    local hT = Label(Header, {
-        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -340, 1, 0), Text = "",
-        Font = Enum.Font.GothamBold, TextSize = 22,
+    local hT = Label(Canvas, {
+        Position = UDim2.fromOffset(SIDE_W + 24, HEADER + 4), Size = UDim2.fromOffset(420, TITLE_H - 4), Text = "",
+        Font = Enum.Font.GothamBold, TextSize = 24,
     })
     local headerTab
     local function updateHeader()
@@ -1052,17 +1291,17 @@ function Flexozy:CreateWindow(cfg)
     function W._setHeader(t)
         headerTab = t
         updateHeader()
-        hT.Position = UDim2.fromOffset(62, 0)
+        hT.Position = UDim2.fromOffset(SIDE_W + 36, HEADER + 4)
         hT.TextTransparency = 1
         hIcon.ImageTransparency = 1
-        Tween(hT, 0.3, { Position = UDim2.fromOffset(50, 0), TextTransparency = 0 })
+        Tween(hT, 0.3, { Position = UDim2.fromOffset(SIDE_W + 24, HEADER + 4), TextTransparency = 0 })
         Tween(hIcon, 0.3, { ImageTransparency = 0 })
     end
     local BtnHide = New("TextButton", {
-        Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -34, 0, (HEADER - 32) / 2),
+        Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -46, 0, (HEADER - 32) / 2),
         BackgroundColor3 = WHITE, BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
     }, Header)
-    Round(BtnHide, 16)
+    Round(BtnHide, 10)
     Interact(BtnHide, true)
     local hideSegs = {}
     local function Seg(x1, y1, x2, y2)
@@ -1071,9 +1310,7 @@ function Flexozy:CreateWindow(cfg)
             T.Dim, math.deg(math.atan2(dy, dx)))
         hideSegs[#hideSegs + 1] = f
     end
-    Seg(4, 14, 10, 14) Seg(10, 14, 10, 20)
-    Seg(20, 10, 14, 10) Seg(14, 10, 14, 4)
-    Seg(14, 10, 21, 3) Seg(3, 21, 10, 14)
+    Seg(7, 7, 17, 17) Seg(17, 7, 7, 17)
     BtnHide.MouseEnter:Connect(function()
         Tween(BtnHide, 0.15, { BackgroundTransparency = 0.88 })
         for _, f in ipairs(hideSegs) do Tween(f, 0.15, { BackgroundColor3 = T.Text }) end
@@ -1084,10 +1321,10 @@ function Flexozy:CreateWindow(cfg)
     end)
 
     local SearchWrap = New("Frame", {
-        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -50, 0, (HEADER - 40) / 2),
-        Size = UDim2.fromOffset(230, 40), BackgroundColor3 = T.Field, BackgroundTransparency = 0.25, BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -62, 0, (HEADER - 36) / 2),
+        Size = UDim2.fromOffset(200, 36), BackgroundColor3 = T.Field, BackgroundTransparency = 0.25, BorderSizePixel = 0,
     }, Header)
-    Round(SearchWrap, 20)
+    Round(SearchWrap, 12)
     local sbStroke = Stroke(SearchWrap, T.Stroke, 1, 0.3)
     IRing(SearchWrap, 15, 13, 12, 12, 6, T.Muted, 1.5)
     IBar(SearchWrap, 28, 26, 6, 1.6, T.Muted, 45)
@@ -1097,6 +1334,24 @@ function Flexozy:CreateWindow(cfg)
         TextColor3 = T.Text, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
     }, SearchWrap)
     Loc("Search...", "ui", function(t) SearchBox.PlaceholderText = t end)
+
+    local LangBtn = New("TextButton", {
+        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(62 + 200 + 8), 0, (HEADER - 36) / 2),
+        Size = UDim2.fromOffset(36, 36), BackgroundColor3 = T.Field, BackgroundTransparency = 0.25,
+        BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+    }, Header)
+    Round(LangBtn, 12)
+    Stroke(LangBtn, T.Stroke, 1, 0.3)
+    Interact(LangBtn, true)
+    New("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18),
+        BackgroundTransparency = 1, Image = Flexozy.Lucide["globe"], ImageColor3 = T.Dim,
+    }, LangBtn)
+    LangBtn.MouseEnter:Connect(function() Tween(LangBtn, 0.15, { BackgroundTransparency = 0.05 }) end)
+    LangBtn.MouseLeave:Connect(function() Tween(LangBtn, 0.15, { BackgroundTransparency = 0.25 }) end)
+    LangBtn.MouseButton1Click:Connect(function()
+        if W.ToggleLangPanel then W.ToggleLangPanel() end
+    end)
 
     local SP_W, SP_H = 400, 440
     local spOpen, spTok, spQuery, spFilter = false, 0, "", nil
@@ -1419,6 +1674,7 @@ function Flexozy:CreateWindow(cfg)
             Font = Enum.Font.GothamSemibold, TextSize = 11, TextColor3 = T.Muted
         })
         Loc(name, "tab", function(t) sl.Text = string.upper(t) end)
+        table.insert(W.Sections, f)
     end
 
     function W:Tab(tcfg)
@@ -1433,10 +1689,10 @@ function Flexozy:CreateWindow(cfg)
         function Tab:_ord() self._o += 1 return self._o end
         local active = false
         local btn = New("TextButton", {
-            Size = UDim2.new(1, 0, 0, 48), BackgroundColor3 = T.Accent, BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = T.Accent, BackgroundTransparency = 1,
             Text = "", AutoButtonColor = false, LayoutOrder = NextNav(),
         }, tcfg.Bottom and GetFooter() or Nav)
-        Round(btn, 24)
+        Round(btn, 14)
         local bStroke = Stroke(btn, T.Stroke, 1, 1)
         Interact(btn)
         local bar = New("Frame", {
@@ -1467,7 +1723,7 @@ function Flexozy:CreateWindow(cfg)
             btn.BackgroundColor3 = T.Accent
             if active then
                 bStroke.Color = T.Accent
-                icon.ImageColor3 = T.Accent
+                icon.ImageColor3 = T.Text
             end
         end)
         local function SetActive(on)
@@ -1478,10 +1734,10 @@ function Flexozy:CreateWindow(cfg)
                 bar.Size = UDim2.fromOffset(3, 4)
                 Tween(bar, 0.35, { Size = UDim2.fromOffset(3, 22) }, Enum.EasingStyle.Back)
             end
-            Tween(btn, 0.18, { BackgroundTransparency = on and 0.76 or 1 })
+            Tween(btn, 0.18, { BackgroundTransparency = on and 0.4 or 1 })
             Tween(bStroke, 0.18, { Transparency = on and 0.7 or 1, Color = on and T.Accent or T.Stroke })
             Tween(name, 0.18, { TextColor3 = on and T.Text or T.Dim })
-            Tween(icon, 0.18, { ImageColor3 = on and T.Accent or T.Dim })
+            Tween(icon, 0.18, { ImageColor3 = on and T.Text or T.Dim })
         end
         Tab.SetActive = SetActive
         function Tab:Activate()
@@ -1511,13 +1767,14 @@ function Flexozy:CreateWindow(cfg)
         function Tab:Group(gtitle, side, gopts)
             if type(side) == "table" then gopts, side = side, side.Side end
             gopts = gopts or {}
-            local host = Page
+            local owner = self
+            local host = self._host or Page
             if side == "Left" or side == "Right" then
                 if not self._cols then
                     local cols = New("Frame", {
                         Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
                         BackgroundTransparency = 1, LayoutOrder = self:_ord()
-                    }, Page)
+                    }, self._host or Page)
                     local l = New("Frame", {
                         Size = UDim2.new(0.5, -5, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
                         BackgroundTransparency = 1
@@ -1539,23 +1796,32 @@ function Flexozy:CreateWindow(cfg)
                 Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundColor3 = C(16, 20, 28), BackgroundTransparency = 0.78, BorderSizePixel = 0, LayoutOrder = self:_ord(),
             }, host)
-            Round(card, 26)
+            Round(card, gopts.Compact and 18 or 26)
             New("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.84, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
             New("UIPadding", {
                 PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 8),
                 PaddingRight = UDim.new(0, 8)
             }, card)
-            local cardLayout = New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, card)
+            local cardLayout = New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, gopts.Compact and 0 or 8) }, card)
             local n = 0
             local function ord() n += 1 return n end
+            local GH = gopts.Compact and 40 or 50
+            local function RT(x) return gopts.Compact and 1 or x end
+            local function Flat(row)
+                if not gopts.Compact then return end
+                New("Frame", {
+                    AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
+                    BackgroundColor3 = WHITE, BackgroundTransparency = 0.93, BorderSizePixel = 0,
+                }, row)
+            end
             local gh, arrow, gdot, ghStroke
             local collapsible = gtitle ~= nil and gopts.Collapsible ~= false
             if gtitle then
                 gh = New("TextButton", {
-                    Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = T.Card2, BackgroundTransparency = 0.5,
+                    Size = UDim2.new(1, 0, 0, GH), BackgroundColor3 = T.Card2, BackgroundTransparency = gopts.Compact and 0.7 or 0.5,
                     BorderSizePixel = 0, AutoButtonColor = false, Text = "", LayoutOrder = 0,
                 }, card)
-                Round(gh, 22)
+                Round(gh, gopts.Compact and 12 or 22)
                 ghStroke = New("UIStroke", {
                     Color = T.Accent, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border
                 }, gh)
@@ -1566,9 +1832,17 @@ function Flexozy:CreateWindow(cfg)
                 }, gh)
                 Round(gdot, 2)
                 AccentGrad(gdot, 90)
+                if gopts.Icon then
+                    gdot.Visible = false
+                    local gIcon = New("ImageLabel", {
+                        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(18, 18),
+                        BackgroundTransparency = 1, Image = NormIcon(gopts.Icon), ImageColor3 = T.Accent,
+                    }, gh)
+                    Themed(function() gIcon.ImageColor3 = T.Accent end)
+                end
                 local gl = Label(gh, {
-                    Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -70, 1, 0), Text = "",
-                    Font = Enum.Font.GothamBold, TextSize = 14
+                    Position = UDim2.fromOffset(gopts.Icon and 44 or 32, 0), Size = UDim2.new(1, -70, 1, 0), Text = "",
+                    Font = Enum.Font.GothamBold, TextSize = gopts.Compact and 13 or 14
                 })
                 Loc(gtitle, "func", function(t) gl.Text = t end)
                 if collapsible then
@@ -1589,9 +1863,9 @@ function Flexozy:CreateWindow(cfg)
                     Tween(gdot, 0.2, { Size = UDim2.fromOffset(4, 18) })
                 end)
             end
-            local G = { Card = card }
+            local G = { Card = card, Ord = ord, Flat = Flat, Compact = gopts.Compact == true }
             local collapsed = false
-            local HEAD_H = 8 + 50 + 10
+            local HEAD_H = 8 + GH + 10
             local animTok = 0
             local function setKids(vis)
                 for _, c in ipairs(card:GetChildren()) do
@@ -1685,10 +1959,11 @@ function Flexozy:CreateWindow(cfg)
                 local hasKey = o.Keybind ~= nil and o.Keybind ~= ""
 
                 local row = New("Frame", {
-                    Size = UDim2.new(1, 0, 0, hasDesc and 56 or 46),
-                    BackgroundColor3 = T.Card2, BackgroundTransparency = 0.72, BorderSizePixel = 0, LayoutOrder = ord(),
+                    Size = UDim2.new(1, 0, 0, hasDesc and 56 or (gopts.Compact and 40 or 46)),
+                    BackgroundColor3 = T.Card2, BackgroundTransparency = RT(0.72), BorderSizePixel = 0, LayoutOrder = ord(),
                 }, card)
                 Round(row, 16)
+                Flat(row)
                 local rowStroke = New("UIStroke", {
                     Color = T.Accent, Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, row)
@@ -1764,8 +2039,8 @@ function Flexozy:CreateWindow(cfg)
                 local function paint(animate)
                     Go(animate, fillOn, { BackgroundTransparency = state and 0 or 1 }, 0.35)
                     Go(animate, knob, { Position = knobX(KS), Size = UDim2.fromOffset(KS, KS) }, 0.45, Enum.EasingStyle.Back)
-                    Go(animate, rowStroke, { Transparency = state and 0.55 or 1 }, 0.3)
-                    Go(animate, row, { BackgroundTransparency = state and 0.55 or 0.72 }, 0.3)
+                    Go(animate, rowStroke, { Transparency = RT(state and 0.55 or 1) }, 0.3)
+                    Go(animate, row, { BackgroundTransparency = RT(state and 0.55 or 0.72) }, 0.3)
                     Go(animate, pillStroke, { Transparency = state and 1 or 0.92 }, 0.3)
                     Go(animate, tl, { TextColor3 = state and T.Text or T.Dim }, 0.25)
                 end
@@ -1787,7 +2062,7 @@ function Flexozy:CreateWindow(cfg)
                 pill.MouseLeave:Connect(function() squish(false) end)
 
                 local function hover(on)
-                    Tween(row, 0.18, { BackgroundTransparency = on and (state and 0.45 or 0.6) or (state and 0.55 or 0.72) })
+                    Tween(row, 0.18, { BackgroundTransparency = RT(on and (state and 0.45 or 0.6) or (state and 0.55 or 0.72)) })
                 end
                 hit.MouseEnter:Connect(function() hover(true) end)
                 hit.MouseLeave:Connect(function() hover(false) end)
@@ -1826,12 +2101,14 @@ function Flexozy:CreateWindow(cfg)
                 end
                 local val = snap(o.Default or min)
                 local row = New("Frame", {
-                    Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = T.Card2, BackgroundTransparency = 0.72,
+                    Size = UDim2.new(1, 0, 0, gopts.Compact and 44 or 60), BackgroundColor3 = T.Card2, BackgroundTransparency = RT(0.72),
                     BorderSizePixel = 0, LayoutOrder = ord()
                 }, card)
                 Round(row, 16)
+                Flat(row)
                 local tl = Label(row, {
-                    Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -112, 0, 20), Text = "",
+                    Position = gopts.Compact and UDim2.fromOffset(14, 0) or UDim2.fromOffset(14, 9),
+                    Size = gopts.Compact and UDim2.new(0.34, 0, 1, 0) or UDim2.new(1, -112, 0, 20), Text = "",
                     Font = Enum.Font.GothamSemibold, TextSize = 13
                 })
                 Loc(o.Title or "Slider", "func", function(t) tl.Text = t end)
@@ -1841,18 +2118,35 @@ function Flexozy:CreateWindow(cfg)
                     BackgroundColor3 = T.Accent, BackgroundTransparency = 0.8, BorderSizePixel = 0
                 }, row)
                 Round(vbox, 11)
+                if gopts.Compact then
+                    vbox.AnchorPoint = Vector2.new(1, 0.5)
+                    vbox.Position = UDim2.new(1, -10, 0.5, 0)
+                    vbox.Size = UDim2.fromOffset(64, 28)
+                    vbox.AutomaticSize = Enum.AutomaticSize.None
+                    vbox.BackgroundColor3 = T.Field
+                    vbox.BackgroundTransparency = 0.1
+                    Round(vbox, 9)
+                end
                 New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, vbox)
                 local vl = Label(vbox, {
                     Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = "",
                     TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 12,
                     TextColor3 = T.Accent, TextTruncate = Enum.TextTruncate.None
                 })
-                Themed(function()
-                    vbox.BackgroundColor3 = T.Accent
-                    vl.TextColor3 = T.Accent:Lerp(WHITE, 0.35)
-                end)
+                if gopts.Compact then
+                    vl.AutomaticSize = Enum.AutomaticSize.None
+                    vl.Size = UDim2.fromScale(1, 1)
+                    vl.TextColor3 = T.Text
+                    vl.TextSize = 12.5
+                else
+                    Themed(function()
+                        vbox.BackgroundColor3 = T.Accent
+                        vl.TextColor3 = T.Accent:Lerp(WHITE, 0.35)
+                    end)
+                end
                 local track = New("Frame", {
-                    Position = UDim2.fromOffset(14, 41), Size = UDim2.new(1, -28, 0, 8),
+                    Position = gopts.Compact and UDim2.new(0.36, 0, 0.5, -4) or UDim2.fromOffset(14, 41),
+                    Size = gopts.Compact and UDim2.new(0.64, -92, 0, 8) or UDim2.new(1, -28, 0, 8),
                     BackgroundColor3 = T.Field, BorderSizePixel = 0
                 }, row)
                 Round(track, 4)
@@ -1888,22 +2182,22 @@ function Flexozy:CreateWindow(cfg)
                         knob.Position = UDim2.fromScale(r, 0.5)
                         halo.Position = UDim2.fromScale(r, 0.5)
                     end
-                    vl.Text = string.format(fmt, val) .. (suffix ~= "" and (" " .. suffix) or "")
+                    vl.Text = string.format(fmt, val) .. (suffix ~= "" and ((gopts.Compact and "" or " ") .. suffix) or "")
                 end
                 visual(false)
                 local function state()
                     if dragging then
                         Tween(knob, 0.18, { Size = UDim2.fromOffset(21, 21) }, Enum.EasingStyle.Back)
                         Tween(halo, 0.2, { Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 0.72 })
-                        Tween(row, 0.2, { BackgroundTransparency = 0.55 })
+                        Tween(row, 0.2, { BackgroundTransparency = RT(0.55) })
                     elseif hovering then
                         Tween(knob, 0.18, { Size = UDim2.fromOffset(18, 18) }, Enum.EasingStyle.Back)
                         Tween(halo, 0.2, { Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 0.86 })
-                        Tween(row, 0.2, { BackgroundTransparency = 0.62 })
+                        Tween(row, 0.2, { BackgroundTransparency = RT(0.62) })
                     else
                         Tween(knob, 0.2, { Size = UDim2.fromOffset(16, 16) }, Enum.EasingStyle.Back)
                         Tween(halo, 0.2, { Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1 })
-                        Tween(row, 0.25, { BackgroundTransparency = 0.72 })
+                        Tween(row, 0.25, { BackgroundTransparency = RT(0.72) })
                     end
                 end
                 local function set(v, silent)
@@ -1916,7 +2210,8 @@ function Flexozy:CreateWindow(cfg)
                 end
                 FlagReg(o.Flag, val, set)
                 local hit = New("TextButton", {
-                    Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 30),
+                    Position = gopts.Compact and UDim2.new(0.34, 0, 0, 0) or UDim2.fromOffset(0, 30),
+                    Size = gopts.Compact and UDim2.new(0.66, -80, 1, 0) or UDim2.new(1, 0, 0, 30),
                     BackgroundTransparency = 1, Text = ""
                 }, row)
                 local function fromX(x)
@@ -1969,21 +2264,26 @@ function Flexozy:CreateWindow(cfg)
                 end
                 local open = false
                 local DH = o.Desc and 20 or 0
-                local CLOSED, ITEM, MAXV = 62 + DH, 30, 6
+                local cmp = gopts.Compact == true
+                local CLOSED, ITEM, MAXV = (cmp and 44 or 62 + DH), 30, 6
                 local function listH() return math.min(#options, MAXV) * ITEM end
                 local row = New("Frame", {
                     Size = UDim2.new(1, 0, 0, CLOSED), BackgroundTransparency = 1, ClipsDescendants = true,
                     LayoutOrder = ord()
                 }, card)
+                Flat(row)
                 local tl = Label(row, {
-                    Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -6, 0, 14), Text = "", TextSize = 12.5, Font = Enum.Font.GothamSemibold
+                    Position = cmp and UDim2.fromOffset(14, 0) or UDim2.fromOffset(6, 0),
+                    Size = cmp and UDim2.new(0.4, 0, 0, 44) or UDim2.new(1, -6, 0, 14),
+                    Text = "", TextSize = cmp and 13 or 12.5, Font = Enum.Font.GothamSemibold
                 })
                 Loc(o.Title or "Dropdown", "func", function(t) tl.Text = t end)
                 local box = New("TextButton", {
-                    Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 40),
+                    Position = cmp and UDim2.new(1, -166, 0, 6) or UDim2.fromOffset(0, 22),
+                    Size = cmp and UDim2.fromOffset(156, 32) or UDim2.new(1, 0, 0, 40),
                     BackgroundColor3 = T.Field, BackgroundTransparency = 0.3, Text = "", AutoButtonColor = false
                 }, row)
-                Round(box, 20)
+                Round(box, cmp and 10 or 20)
                 local boxStroke = Stroke(box, T.Stroke, 1, 0.3)
                 Interact(box)
                 box.MouseEnter:Connect(function() Tween(boxStroke, 0.15, { Color = T.Accent, Transparency = 0.45 }) end)
@@ -2008,7 +2308,8 @@ function Flexozy:CreateWindow(cfg)
                 IBar(arrowD, 4.3, 7, 8, 1.8, T.Dim, 40)
                 IBar(arrowD, 9.7, 7, 8, 1.8, T.Dim, -40)
                 local list = New("ScrollingFrame", {
-                    Position = UDim2.fromOffset(0, 66 + DH), Size = UDim2.new(1, 0, 0, listH()), BackgroundTransparency = 1, BorderSizePixel = 0,
+                    Position = cmp and UDim2.new(1, -166, 0, 44) or UDim2.fromOffset(0, 66 + DH),
+                    Size = cmp and UDim2.new(0, 156, 0, listH()) or UDim2.new(1, 0, 0, listH()), BackgroundTransparency = 1, BorderSizePixel = 0,
                     ScrollBarThickness = 2, ScrollBarImageColor3 = T.Stroke, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
                 }, row)
                 StyleScroll(list, 3)
@@ -2099,7 +2400,7 @@ function Flexozy:CreateWindow(cfg)
                             end
                         end)
                     end
-                    list.Size = UDim2.new(1, 0, 0, listH())
+                    list.Size = cmp and UDim2.new(0, 156, 0, listH()) or UDim2.new(1, 0, 0, listH())
                     if open then row.Size = UDim2.new(1, 0, 0, CLOSED + 4 + listH()) end
                     paint()
                 end
@@ -2147,6 +2448,41 @@ function Flexozy:CreateWindow(cfg)
             function G:Button(...)
                 local o = Opts({ "Title", "Desc", "Callback" }, ...)
                 local cb = o.Callback or function() end
+                if gopts.Compact then
+                    local crow = New("Frame", {
+                        Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = ord(),
+                    }, card)
+                    Flat(crow)
+                    local ctl = Label(crow, {
+                        Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -130, 1, 0), Text = "",
+                        Font = Enum.Font.GothamSemibold, TextSize = 13,
+                    })
+                    local setCtl = Loc(o.Title or "Button", "func", function(t) ctl.Text = t end)
+                    local danger = o.Danger == true
+                    local cbtn = New("TextButton", {
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(92, 28),
+                        BackgroundColor3 = danger and C(239, 68, 68) or T.Accent, BackgroundTransparency = 0.7,
+                        Text = "", AutoButtonColor = false,
+                    }, crow)
+                    Round(cbtn, 10)
+                    local cst = New("UIStroke", {
+                        Color = danger and C(239, 68, 68) or T.Accent, Thickness = 1, Transparency = 0.55,
+                        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                    }, cbtn)
+                    local cbl = Label(cbtn, {
+                        Size = UDim2.fromScale(1, 1), Text = "", TextXAlignment = Enum.TextXAlignment.Center,
+                        Font = Enum.Font.GothamSemibold, TextSize = 12,
+                    })
+                    Loc(o.Button or "Run", "func", function(t) cbl.Text = t end)
+                    if not danger then
+                        Themed(function() cbtn.BackgroundColor3 = T.Accent cst.Color = T.Accent end)
+                    end
+                    Interact(cbtn)
+                    cbtn.MouseEnter:Connect(function() Tween(cbtn, 0.15, { BackgroundTransparency = 0.45 }) end)
+                    cbtn.MouseLeave:Connect(function() Tween(cbtn, 0.2, { BackgroundTransparency = 0.7 }) end)
+                    cbtn.MouseButton1Click:Connect(function() task.spawn(cb) end)
+                    return { Instance = crow, SetTitle = function(t) setCtl(t) end, SetDesc = function() end }
+                end
                 local wrap = New("Frame", {
                     Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
                     BackgroundTransparency = 1, LayoutOrder = ord()
@@ -2230,6 +2566,40 @@ function Flexozy:CreateWindow(cfg)
             function G:Input(...)
                 local o = Opts({ "Title", "Placeholder", "Default", "Callback", "Flag", "Desc" }, ...)
                 local cb = o.Callback
+                if gopts.Compact then
+                    local irow = New("Frame", {
+                        Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = ord(),
+                    }, card)
+                    Flat(irow)
+                    local itl = Label(irow, {
+                        Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -190, 1, 0), Text = "",
+                        Font = Enum.Font.GothamSemibold, TextSize = 13,
+                    })
+                    Loc(o.Title or "Input", "func", function(t) itl.Text = t end)
+                    local itb = New("TextBox", {
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(156, 32),
+                        BackgroundColor3 = T.Field, BackgroundTransparency = 0.3, Text = o.Default or "", PlaceholderText = "",
+                        PlaceholderColor3 = T.Muted, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.Text,
+                        ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+                    }, irow)
+                    Round(itb, 10)
+                    local its = Stroke(itb, T.Stroke, 1, 0.3)
+                    New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, itb)
+                    Loc(o.Placeholder or "", "func", function(t) itb.PlaceholderText = t end)
+                    itb.Focused:Connect(function() Tween(its, 0.15, { Color = T.Accent, Transparency = 0 }) end)
+                    itb.FocusLost:Connect(function()
+                        Tween(its, 0.15, { Color = T.Stroke, Transparency = 0.3 })
+                        FlagSet(o.Flag, itb.Text)
+                        if cb then task.spawn(cb, itb.Text) end
+                    end)
+                    local function iset(v, silent)
+                        itb.Text = tostring(v or "")
+                        FlagSet(o.Flag, itb.Text)
+                        if not silent and cb then task.spawn(cb, itb.Text) end
+                    end
+                    FlagReg(o.Flag, itb.Text, iset)
+                    return { Instance = irow, Set = iset, Get = function() return itb.Text end }
+                end
                 local DH = o.Desc and 20 or 0
                 local row = New("Frame", {
                     Size = UDim2.new(1, 0, 0, 62 + DH), BackgroundTransparency = 1, LayoutOrder = ord()
@@ -2275,10 +2645,11 @@ function Flexozy:CreateWindow(cfg)
                 local key = o.Default or Enum.KeyCode.Unknown
                 local listening = false
                 local row = New("Frame", {
-                    Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = T.Card2, BackgroundTransparency = 0.72,
+                    Size = UDim2.new(1, 0, 0, gopts.Compact and 40 or 44), BackgroundColor3 = T.Card2, BackgroundTransparency = RT(0.72),
                     BorderSizePixel = 0, LayoutOrder = ord()
                 }, card)
                 Round(row, 16)
+                Flat(row)
                 local tl = Label(row, {
                     Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -124, 1, 0), Text = "",
                     Font = Enum.Font.GothamSemibold, TextSize = 13
@@ -2289,7 +2660,7 @@ function Flexozy:CreateWindow(cfg)
                     Size = UDim2.fromOffset(96, 28), BackgroundColor3 = T.Field, Text = "",
                     AutoButtonColor = false
                 }, row)
-                Round(kb, 14)
+                Round(kb, gopts.Compact and 9 or 14)
                 local ks = Stroke(kb, T.Stroke, 1, 0.3)
                 Interact(kb)
                 local kl = Label(kb, {
@@ -2495,7 +2866,7 @@ function Flexozy:CreateWindow(cfg)
                     if type(r) == "table" and r.Instance then
                         if raw ~= nil and raw ~= "" then
                             table.insert(W.Index, {
-                                raw = raw, inst = r.Instance, tab = Tab, group = G, groupTitle = gtitle
+                                raw = raw, inst = r.Instance, tab = owner, group = G, groupTitle = gtitle
                             })
                         end
                         if opt.Tooltip then W:Tooltip(r.Instance, opt.Tooltip) end
@@ -2504,6 +2875,100 @@ function Flexozy:CreateWindow(cfg)
                 end
             end
             return G
+        end
+
+        function Tab:SubPages(defs)
+            local bar = New("Frame", { Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, LayoutOrder = 0 }, Page)
+            New("UIListLayout", {
+                FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
+                SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center,
+            }, bar)
+            local subs, pills, frames = {}, {}, {}
+            local function show(key)
+                subs._current = key
+                for k, f in pairs(frames) do f.Visible = k == key end
+                for k, p in pairs(pills) do
+                    local on = k == key
+                    p.btn.BackgroundColor3 = on and T.Accent or T.Card2
+                    Tween(p.btn, 0.18, { BackgroundTransparency = on and 0.1 or 0.5 })
+                    Tween(p.lbl, 0.18, { TextColor3 = on and Ink(T.Accent) or T.Dim })
+                    Tween(p.ic, 0.18, { ImageColor3 = on and Ink(T.Accent) or T.Dim })
+                end
+            end
+            Themed(function()
+                local k = subs._current
+                local p = k and pills[k]
+                if p then
+                    p.btn.BackgroundColor3 = T.Accent
+                    p.lbl.TextColor3 = Ink(T.Accent)
+                    p.ic.ImageColor3 = Ink(T.Accent)
+                end
+            end)
+            for i, d in ipairs(defs) do
+                local key = d.Key or tostring(i)
+                local pb = New("TextButton", {
+                    Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.Card2,
+                    BackgroundTransparency = 0.5, Text = "", AutoButtonColor = false, LayoutOrder = i,
+                }, bar)
+                Round(pb, 10)
+                Stroke(pb, T.Stroke, 1, 0.5)
+                New("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 14) }, pb)
+                New("UIListLayout", {
+                    FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 7),
+                    VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
+                }, pb)
+                local pic = New("ImageLabel", {
+                    Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, Image = NormIcon(d.Icon),
+                    ImageColor3 = T.Dim, LayoutOrder = 1,
+                }, pb)
+                local plb = Label(pb, {
+                    Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = "",
+                    Font = Enum.Font.GothamSemibold, TextSize = 13, TextColor3 = T.Dim,
+                    TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2,
+                })
+                Loc(d.Title, "tab", function(t) plb.Text = t end)
+                Interact(pb)
+                pills[key] = { btn = pb, lbl = plb, ic = pic }
+
+                local f = New("Frame", {
+                    Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+                    Visible = false, LayoutOrder = 1,
+                }, Page)
+                New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }, f)
+                frames[key] = f
+
+                local hd = New("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = 0 }, f)
+                local hic = New("ImageLabel", {
+                    Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(15, 15), BackgroundTransparency = 1,
+                    Image = NormIcon(d.Icon), ImageColor3 = T.Accent,
+                }, hd)
+                Themed(function() hic.ImageColor3 = T.Accent end)
+                local hl = Label(hd, {
+                    Position = UDim2.fromOffset(26, 0), Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X,
+                    Text = "", TextSize = 12, TextColor3 = T.Dim, TextTruncate = Enum.TextTruncate.None,
+                })
+                Loc(d.Title, "tab", function(t) hl.Text = t end)
+                New("Frame", {
+                    AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 120, 0.5, 0), Size = UDim2.new(1, -150, 0, 1),
+                    BackgroundColor3 = WHITE, BackgroundTransparency = 0.9, BorderSizePixel = 0,
+                }, hd)
+                local hArrow = New("Frame", {
+                    AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(14, 14),
+                    BackgroundTransparency = 1,
+                }, hd)
+                IBar(hArrow, 4.3, 7, 8, 1.6, T.Dim, 40)
+                IBar(hArrow, 9.7, 7, 8, 1.6, T.Dim, -40)
+
+                local sub = setmetatable({ _o = 0, _host = f, Content = Page, Key = key }, { __index = Tab })
+                function sub:Activate()
+                    Tab:Activate()
+                    show(key)
+                end
+                subs[key] = sub
+                pb.MouseButton1Click:Connect(function() show(key) end)
+            end
+            if defs[1] then show(defs[1].Key or "1") end
+            return subs
         end
         table.insert(W.Tabs, Tab)
         if #W.Tabs == 1 then Tab:Activate() end
@@ -2519,6 +2984,9 @@ function Flexozy:CreateWindow(cfg)
         T.Accent = th.Accent
         Canvas.BackgroundColor3 = th.Window
         sideGrad.Color = ColorSequence.new(th.Side1, th.Side2)
+        W._themeWindow = th.Window
+        W:SetTone((W.Tone or 0) * 100)
+        if W._setThemeName then W._setThemeName(th) end
         for _, fn in ipairs(W.ThemeFns) do pcall(fn) end
     end
 
@@ -2669,148 +3137,724 @@ function Flexozy:CreateWindow(cfg)
         return wrap
     end
 
+    ---------------------------------------------------------------
+    -- LANGUAGE PANEL (กดปุ่มโลกที่แถบหัว หรือแถว Language ในหน้าตั้งค่า)
+    ---------------------------------------------------------------
+    function W._langName(code)
+        local l = LANG_BY_CODE[code]
+        if not l then return tostring(code) end
+        if code == "EN" then return "English" end
+        if code == "AUTO" then return "Auto" end
+        return l.name
+    end
+    do
+        local lpOpen, lpTok, lpQuery, lpTab = false, 0, "", "all"
+        local defaultChoice = "AUTO"
+        local Panel = New("CanvasGroup", {
+            Name = "LanguagePanel", AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -12, 0, HEADER + 8), Size = UDim2.new(0, 340, 1, -(HEADER + FOOT_H + 20)),
+            BackgroundColor3 = C(18, 21, 28), BackgroundTransparency = 0.03, BorderSizePixel = 0,
+            GroupTransparency = 1, Visible = false, ZIndex = 70,
+        }, Canvas)
+        Round(Panel, 20)
+        Rim(Panel, { { 0, 0.7 }, { 0.5, 0.9 }, { 1, 0.6 } })
+
+        Label(Panel, {
+            Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(120, 30), Text = "Language",
+            Font = Enum.Font.GothamBold, TextSize = 18, TextTruncate = Enum.TextTruncate.None,
+        })
+        local badge = New("Frame", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -56, 0, 18), Size = UDim2.fromOffset(0, 22),
+            AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.Accent, BackgroundTransparency = 0.6, BorderSizePixel = 0,
+        }, Panel)
+        Round(badge, 11)
+        New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, badge)
+        local badgeLbl = Label(badge, {
+            Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = "", Font = Enum.Font.GothamBold,
+            TextSize = 11.5, TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Center,
+        })
+        Themed(function() badge.BackgroundColor3 = T.Accent end)
+
+        local closeB = New("TextButton", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(30, 30),
+            BackgroundColor3 = T.Card2, BackgroundTransparency = 0.4, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+        }, Panel)
+        Round(closeB, 10)
+        IBar(closeB, 15, 15, 12, 1.8, T.Dim, 45)
+        IBar(closeB, 15, 15, 12, 1.8, T.Dim, -45)
+        Interact(closeB, true)
+
+        local sb = New("Frame", {
+            Position = UDim2.fromOffset(14, 54), Size = UDim2.new(1, -28, 0, 36), BackgroundColor3 = T.Field,
+            BackgroundTransparency = 0.3, BorderSizePixel = 0,
+        }, Panel)
+        Round(sb, 12)
+        Stroke(sb, T.Stroke, 1, 0.4)
+        IRing(sb, 13, 11, 11, 11, 6, T.Muted, 1.4)
+        IBar(sb, 26, 23, 5, 1.5, T.Muted, 45)
+        local sbox = New("TextBox", {
+            Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -48, 1, 0), BackgroundTransparency = 1, Text = "",
+            PlaceholderText = "", PlaceholderColor3 = T.Muted, Font = Enum.Font.GothamMedium, TextSize = 12.5,
+            TextColor3 = T.Text, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
+        }, sb)
+        Loc("Filter languages...", "func", function(t) sbox.PlaceholderText = t end)
+
+        local seg = New("Frame", {
+            Position = UDim2.fromOffset(14, 98), Size = UDim2.new(1, -28, 0, 34), BackgroundColor3 = T.Card2,
+            BackgroundTransparency = 0.5, BorderSizePixel = 0,
+        }, Panel)
+        Round(seg, 10)
+        local function SegBtn(x, w, key)
+            local sbn = New("TextButton", {
+                Position = UDim2.new(x, x == 0 and 3 or 0, 0, 3), Size = UDim2.new(w, -3, 1, -6), BackgroundColor3 = T.Accent,
+                BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+            }, seg)
+            Round(sbn, 8)
+            local sl = Label(sbn, {
+                Size = UDim2.fromScale(1, 1), Text = "", TextXAlignment = Enum.TextXAlignment.Center,
+                Font = Enum.Font.GothamSemibold, TextSize = 12.5, TextTruncate = Enum.TextTruncate.None,
+            })
+            return sbn, sl
+        end
+        local segAll, segAllLbl = SegBtn(0, 0.5, "all")
+        local segSel, segSelLbl = SegBtn(0.5, 0.5, "sel")
+        Loc("All languages", "func", function(t) segAllLbl.Text = t end)
+        segSelLbl.Text = "Selected (1)"
+        local function paintSeg()
+            segAll.BackgroundTransparency = lpTab == "all" and 0.05 or 1
+            segSel.BackgroundTransparency = lpTab == "sel" and 0.05 or 1
+            segAll.BackgroundColor3 = T.Accent
+            segSel.BackgroundColor3 = T.Accent
+            segAllLbl.TextColor3 = lpTab == "all" and Ink(T.Accent) or T.Dim
+            segSelLbl.TextColor3 = lpTab == "sel" and Ink(T.Accent) or T.Dim
+        end
+        Interact(segAll, true)
+        Interact(segSel, true)
+
+        local list = New("ScrollingFrame", {
+            Position = UDim2.fromOffset(10, 142), Size = UDim2.new(1, -20, 1, -(142 + 62)), BackgroundTransparency = 1,
+            BorderSizePixel = 0, ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+        }, Panel)
+        StyleScroll(list, 3)
+        New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, list)
+        New("UIPadding", { PaddingRight = UDim.new(0, 6) }, list)
+
+        local defB = New("TextButton", {
+            AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(104, 36),
+            BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+        }, Panel)
+        Round(defB, 12)
+        AccentGrad(defB, 0)
+        Label(defB, {
+            Size = UDim2.fromScale(1, 1), Text = "Default", TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.None,
+        })
+        Interact(defB)
+
+        local function Render()
+            for _, c in ipairs(list:GetChildren()) do
+                if c:IsA("GuiObject") then c:Destroy() end
+            end
+            local q = lpQuery:lower()
+            local order, shown = 0, 0
+            local function match(l)
+                if lpTab == "sel" and l.code ~= W.LangChoice then return false end
+                if q == "" then return true end
+                local nat = type(l.native) == "table" and ((l.native.EN or "") .. " " .. (l.native.TH or "")) or l.native
+                return (l.name .. " " .. nat .. " " .. l.code):lower():find(q, 1, true) ~= nil
+            end
+            for _, g in ipairs({ { key = "General", general = true }, { key = "Languages", general = false } }) do
+                local items = {}
+                for _, l in ipairs(LANGS) do
+                    if (l.general == true) == g.general and match(l) then items[#items + 1] = l end
+                end
+                if #items > 0 then
+                    order += 1
+                    local hd = New("Frame", { Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, LayoutOrder = order }, list)
+                    local hl = Label(hd, {
+                        Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X,
+                        Text = Tr(g.key, "func"), Font = Enum.Font.GothamSemibold, TextSize = 12, TextColor3 = T.Dim,
+                        TextTruncate = Enum.TextTruncate.None,
+                    })
+                    Label(hd, {
+                        Position = UDim2.new(0, hl.TextBounds.X + 14, 0, 0), Size = UDim2.fromOffset(100, 26),
+                        Text = #items .. " languages", TextSize = 11, TextColor3 = T.Muted, TextTruncate = Enum.TextTruncate.None,
+                    })
+                    New("Frame", {
+                        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 150, 0.5, 0), Size = UDim2.new(1, -176, 0, 1),
+                        BackgroundColor3 = WHITE, BackgroundTransparency = 0.9, BorderSizePixel = 0,
+                    }, hd)
+                    local ha = New("Frame", {
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(14, 14),
+                        BackgroundTransparency = 1,
+                    }, hd)
+                    IBar(ha, 4.3, 7, 8, 1.6, T.Dim, 40)
+                    IBar(ha, 9.7, 7, 8, 1.6, T.Dim, -40)
+                    for _, l in ipairs(items) do
+                        order += 1
+                        shown += 1
+                        local on = l.code == W.LangChoice
+                        local row = New("TextButton", {
+                            Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = T.Card2, BackgroundTransparency = on and 0.35 or 0.55,
+                            BorderSizePixel = 0, Text = "", AutoButtonColor = false, LayoutOrder = order,
+                        }, list)
+                        Round(row, 14)
+                        Stroke(row, on and T.Accent or T.Stroke, 1, on and 0.2 or 0.6)
+                        if l.icon then
+                            local ib = New("Frame", {
+                                Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = T.Card2,
+                                BackgroundTransparency = 0.1, BorderSizePixel = 0,
+                            }, row)
+                            Round(ib, 12)
+                            if l.icon == "off" then
+                                IBar(ib, 18, 18, 14, 2, T.Dim, 45)
+                                IBar(ib, 18, 18, 14, 2, T.Dim, -45)
+                            else
+                                New("ImageLabel", {
+                                    AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(20, 20),
+                                    BackgroundTransparency = 1, Image = Flexozy.Lucide["sparkles"], ImageColor3 = T.Dim,
+                                }, ib)
+                            end
+                        else
+                            FlagIcon(row, l.code, 36, { Position = UDim2.fromOffset(10, 8) })
+                        end
+                        Label(row, {
+                            Position = UDim2.fromOffset(56, 9), Size = UDim2.new(1, -112, 0, 17), Text = l.name,
+                            Font = Enum.Font.GothamBold, TextSize = 13,
+                        })
+                        Label(row, {
+                            Position = UDim2.fromOffset(56, 27), Size = UDim2.new(1, -112, 0, 14), Text = Tr(l.native, "func"),
+                            TextSize = 11, TextColor3 = T.Muted,
+                        })
+                        local cbx = New("Frame", {
+                            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(24, 24),
+                            BackgroundColor3 = on and T.Accent or T.Field, BackgroundTransparency = on and 0 or 0.3, BorderSizePixel = 0,
+                        }, row)
+                        Round(cbx, 7)
+                        Stroke(cbx, T.Stroke, 1, 0.3)
+                        if on then
+                            IBar(cbx, 9, 13.5, 6, 2, WHITE, 45)
+                            IBar(cbx, 14, 11.5, 11, 2, WHITE, -50)
+                        end
+                        row.MouseEnter:Connect(function() if not on then Tween(row, 0.12, { BackgroundTransparency = 0.35 }) end end)
+                        row.MouseLeave:Connect(function() if not on then Tween(row, 0.15, { BackgroundTransparency = 0.55 }) end end)
+                        Interact(row, true)
+                        row.MouseButton1Click:Connect(function() W:SetLanguage(l.code) end)
+                    end
+                end
+            end
+            if shown == 0 then
+                Label(list, {
+                    Size = UDim2.new(1, 0, 0, 40), Text = Tr("No results", "func"), TextColor3 = T.Muted,
+                    TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1,
+                })
+            end
+        end
+
+        local function setOpen(on)
+            if on == nil then on = not lpOpen end
+            if on == lpOpen then return end
+            lpOpen = on
+            lpTok += 1
+            local tok = lpTok
+            if on then
+                SetSearchOpen(false)
+                paintSeg()
+                Render()
+                Panel.Visible = true
+                Panel.Position = UDim2.new(1, -12, 0, HEADER + 22)
+                Panel.GroupTransparency = 1
+                Tween(Panel, 0.32, { Position = UDim2.new(1, -12, 0, HEADER + 8), GroupTransparency = 0 }, Enum.EasingStyle.Quint)
+            else
+                Tween(Panel, 0.2, { Position = UDim2.new(1, -12, 0, HEADER + 22), GroupTransparency = 1 },
+                    Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+                task.delay(0.22, function() if lpTok == tok then Panel.Visible = false end end)
+            end
+        end
+        W.ToggleLangPanel = setOpen
+        closeB.MouseButton1Click:Connect(function() setOpen(false) end)
+        segAll.MouseButton1Click:Connect(function() lpTab = "all" paintSeg() Render() end)
+        segSel.MouseButton1Click:Connect(function() lpTab = "sel" paintSeg() Render() end)
+        sbox:GetPropertyChangedSignal("Text"):Connect(function() lpQuery = sbox.Text Render() end)
+        defB.MouseButton1Click:Connect(function() W:SetLanguage(defaultChoice) end)
+
+        local function refresh()
+            badgeLbl.Text = W._langName(W.LangChoice)
+            badgeLbl.TextColor3 = T.Accent:Lerp(WHITE, 0.45)
+            if lpOpen then paintSeg() Render() end
+        end
+        refresh()
+        table.insert(W.LangFns, refresh)
+        Themed(refresh)
+    end
+
+    ---------------------------------------------------------------
+    -- SERVER / AUTO FUNCTIONS
+    ---------------------------------------------------------------
+    local TeleportService = game:GetService("TeleportService")
+    local function httpGet(url)
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" then return body end
+        local req = request or http_request
+        if req then
+            local ok2, res = pcall(req, { Url = url, Method = "GET" })
+            if ok2 and type(res) == "table" and type(res.Body) == "string" then return res.Body end
+        end
+        return nil
+    end
+    function W:FetchServers()
+        local out, cursor = {}, ""
+        for _ = 1, 3 do
+            local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100%s"):format(
+                game.PlaceId, cursor ~= "" and ("&cursor=" .. cursor) or "")
+            local body = httpGet(url)
+            if not body then break end
+            local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
+            if not ok or type(data) ~= "table" or type(data.data) ~= "table" then break end
+            for _, s in ipairs(data.data) do out[#out + 1] = s end
+            cursor = data.nextPageCursor or ""
+            if cursor == "" then break end
+        end
+        return out
+    end
+    function W:JoinJob(id)
+        id = (tostring(id or ""):gsub("%s", ""))
+        if id == "" then
+            W:Notify({ Title = "Server", Content = "Paste server Job ID...", Type = "Warning", Force = true })
+            return
+        end
+        pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, id, LP) end)
+    end
+    function W:Rejoin()
+        pcall(function()
+            if #Players:GetPlayers() <= 1 then
+                TeleportService:Teleport(game.PlaceId, LP)
+            else
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+            end
+        end)
+    end
+    function W:HopServer(mode)
+        task.spawn(function()
+            local pool = {}
+            for _, s in ipairs(W:FetchServers()) do
+                if s.id ~= game.JobId and (s.playing or 0) < (s.maxPlayers or 0) then pool[#pool + 1] = s end
+            end
+            if #pool == 0 then
+                W:Notify({ Title = "Server", Content = "No servers found", Type = "Warning", Force = true })
+                return
+            end
+            local pick
+            if mode == "Most Players" then
+                table.sort(pool, function(x, y) return (x.playing or 0) > (y.playing or 0) end)
+                pick = pool[1]
+            elseif mode == "Random" then
+                pick = pool[math.random(#pool)]
+            else
+                table.sort(pool, function(x, y) return (x.playing or 0) < (y.playing or 0) end)
+                pick = pool[1]
+            end
+            W:JoinJob(pick.id)
+        end)
+    end
+    function W:JoinSmallest()
+        W:HopServer("Least Players")
+    end
+    function W:SetAutoExecute(on)
+        W.AutoExecute = on == true
+        if W.AutoExecute and not W._autoExecQueued then
+            local q = queue_on_teleport or (syn and syn.queue_on_teleport)
+            local code = cfg.AutoExecuteSource
+                or (cfg.AutoExecuteUrl and ('loadstring(game:HttpGet("%s"))()'):format(cfg.AutoExecuteUrl))
+            if q and code then
+                local ok = pcall(q, code)
+                W._autoExecQueued = ok
+            end
+        end
+    end
+    local savedVolume
+    function W:SetMute(on)
+        pcall(function()
+            local ugs = UserSettings():GetService("UserGameSettings")
+            if on then
+                savedVolume = savedVolume or ugs.MasterVolume
+                ugs.MasterVolume = 0
+            elseif savedVolume then
+                ugs.MasterVolume = savedVolume
+                savedVolume = nil
+            end
+        end)
+    end
+    function W:SendWebhook(text, url)
+        url = url or W.WebhookUrl
+        if not url or url == "" then
+            W:Notify({ Title = "Webhook", Content = "Webhook URL", Type = "Warning", Force = true })
+            return false
+        end
+        local req = request or http_request or (syn and syn.request)
+        if not req then
+            W:Notify({ Title = "Webhook", Content = "executor ไม่รองรับ request", Type = "Error", Force = true })
+            return false
+        end
+        local ok = pcall(req, {
+            Url = url, Method = "POST", Headers = { ["Content-Type"] = "application/json" },
+            Body = HttpService:JSONEncode({ content = tostring(text) }),
+        })
+        W:Notify({ Title = "Webhook", Content = ok and "Saved" or "Error", Type = ok and "Success" or "Error", Force = true })
+        return ok
+    end
+
+    ---------------------------------------------------------------
+    -- SETTINGS PAGE : ทั่วไป / โปรไฟล์ / เว็บฮุค / บาร์ด่วน
+    ---------------------------------------------------------------
     function W:BuildSettings(tab)
-        local ap = tab:Group("Appearance", "Left")
-        ap:Slider({
-            Title = "UI Size", Min = 25, Max = 200, Step = 5, Default = 100, Suffix = "%",
+        local subs = tab:SubPages({
+            { Key = "General", Title = "General",   Icon = "settings" },
+            { Key = "Profile", Title = "Profile",   Icon = "folder" },
+            { Key = "Webhook", Title = "Webhook",   Icon = "bell" },
+            { Key = "Quick",   Title = "Quick bar", Icon = "zap" },
+        })
+        W.SubPages = subs
+        local gen, prof, hook, quick = subs.General, subs.Profile, subs.Webhook, subs.Quick
+
+        -- ===================== ทั่วไป : ซ้าย =====================
+        local js = gen:Group("Join & Stay", "Left", { Compact = true, Icon = "refresh-cw" })
+        js:Toggle({
+            Title = "Auto execute", Default = true, Flag = "UI.AutoExecute",
+            Callback = function(v) W:SetAutoExecute(v) end,
+        })
+        js:Toggle({
+            Title = "Auto reconnect", Default = true, Flag = "UI.AutoRejoin",
+            Callback = function(v) W:SetAutoRejoin(v) end,
+        })
+        W:SetAutoExecute(true)
+        W:SetAutoRejoin(true)
+        W:SetAntiAfk(true)
+
+        local ui = gen:Group("Interface", "Left", { Compact = true, Icon = "layout-dashboard" })
+        ui:Toggle({
+            Title = "Mute game sounds", Default = false, Flag = "UI.MuteGame",
+            Callback = function(v) W:SetMute(v) end,
+        })
+        ui:Slider({
+            Title = "UI scale", Min = 25, Max = 200, Step = 5, Default = 100, Suffix = "%",
             Flag = "UI.Scale", OnRelease = true,
             Callback = function(v) W:SetUIScale(v / 100) end,
         })
-        ap:Dropdown({
-            Title = "Quick size", Options = {
-                "25%", "50%", "75%", "100%", "125%", "150%", "200%"
-            }, Default = "100%",
-            Callback = function(v) W:SetUIScale(tonumber((v:gsub("%%", ""))) / 100) end,
+        ui:Keybind({
+            Title = "Show / Hide UI", Default = W.Key, Flag = "UI.ToggleKey",
+            Changed = function(k) W.Key = k end,
         })
-        ap:Toggle({
-            Title = "Auto-fit to screen", Desc = "Shrink UI automatically on small screens", Default = true, Flag = "UI.AutoFit",
-            Callback = function(v) W.AutoFit = v W:Rescale() end,
+        ui:Toggle({
+            Title = "Transparent background", Default = true, Flag = "UI.BgTransparent",
+            Callback = function(v) W:SetBgTransparent(v) end,
         })
-        ap:Slider({
-            Title = "Window opacity", Min = 40, Max = 100, Step = 1, Default = 70, Suffix = "%", Flag = "UI.Opacity",
-            Callback = function(v) W:SetOpacity(v / 100) end,
+        ui:Slider({
+            Title = "Transparency", Min = 0, Max = 100, Step = 1, Default = 27, Suffix = "%", Flag = "UI.Transparency",
+            Callback = function(v) W:SetOpacity(1 - v / 100) end,
         })
-        MakeThemePicker(ap.Card, 50)
+        W:SetOpacity(1 - 27 / 100)
+        ui:Slider({
+            Title = "Tone", Min = -100, Max = 100, Step = 1, Default = 0, Suffix = "%", Flag = "UI.Tone",
+            Callback = function(v) W:SetTone(v) end,
+        })
+        ui:Slider({
+            Title = "Dim game", Min = 0, Max = 100, Step = 1, Default = 0, Suffix = "%", Flag = "UI.DimGame",
+            Callback = function(v) W:SetDim(v) end,
+        })
+        ui:Toggle({
+            Title = "Disable notifications", Default = false, Flag = "UI.NotifyOff",
+            Callback = function(v) W.NotifyEnabled = not v end,
+        })
 
-        local lg = tab:Group("Language", "Left")
-        lg:Dropdown({
-            Title = "Language", Options = { "English", "ไทย" }, Default = W.Lang == "TH" and "ไทย" or "English", Flag = "UI.Lang",
-            Callback = function(v) W:SetLanguage(v) end,
-        })
-        lg:Dropdown({
-            Title = "Language scope", Options = { "All", "Tabs", "Functions" }, Default = W.LangScope, Flag = "UI.LangScope",
-            Callback = function(v) W:SetLanguageScope(v) end,
-        })
-        lg:Label("All = everything, Tabs = tab names only, Functions = features only")
-        local ab = tab:Group("About", "Left")
-        ab:Label(BRAND_NAME .. " UI v" .. Flexozy.Version)
-        local function keyText()
-            return Tr("Toggle key", "func") .. ": " .. (W.Key == Enum.KeyCode.Unknown and Tr("None", "func") or W.Key.Name)
+        -- แถว Language : กดแล้วเปิดหน้าต่างเลือกภาษา
+        do
+            local lrow = New("Frame", {
+                Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = ui.Ord(),
+            }, ui.Card)
+            ui.Flat(lrow)
+            Label(lrow, {
+                Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.4, 0, 1, 0), Text = "Language",
+                Font = Enum.Font.GothamSemibold, TextSize = 13,
+            })
+            local lbox = New("TextButton", {
+                AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(156, 32),
+                BackgroundColor3 = T.Field, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+            }, lrow)
+            Round(lbox, 10)
+            local lst = Stroke(lbox, T.Stroke, 1, 0.3)
+            Interact(lbox)
+            lbox.MouseEnter:Connect(function() Tween(lst, 0.15, { Color = T.Accent, Transparency = 0.45 }) end)
+            lbox.MouseLeave:Connect(function() Tween(lst, 0.15, { Color = T.Stroke, Transparency = 0.3 }) end)
+            local lflag = New("Frame", {
+                AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(22, 22),
+                BackgroundTransparency = 1,
+            }, lbox)
+            local lv = Label(lbox, {
+                Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -66, 1, 0), Text = "", Font = Enum.Font.GothamSemibold,
+                TextSize = 12.5,
+            })
+            local la = New("Frame", {
+                AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(14, 14),
+                BackgroundTransparency = 1,
+            }, lbox)
+            IBar(la, 4.3, 7, 8, 1.8, T.Dim, 40)
+            IBar(la, 9.7, 7, 8, 1.8, T.Dim, -40)
+            local function upd()
+                lv.Text = W._langName(W.LangChoice)
+                for _, c in ipairs(lflag:GetChildren()) do c:Destroy() end
+                if W.LangChoice == "AUTO" then
+                    New("ImageLabel", {
+                        Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Flexozy.Lucide["globe"], ImageColor3 = T.Dim,
+                    }, lflag)
+                else
+                    FlagIcon(lflag, W.LangChoice, 22)
+                end
+            end
+            upd()
+            table.insert(W.LangFns, upd)
+            lbox.MouseButton1Click:Connect(function() W.ToggleLangPanel() end)
         end
-        local keyLbl = ab:Label(keyText())
-        table.insert(W.LangFns, function() keyLbl.Set(keyText()) end)
-        local it = tab:Group("Interface", "Right")
-        it:Toggle({
-            Title = "Show FPS / MS pill", Desc = "FPS and ping bar at the top of the screen (click it to open/close the menu)", Default = W._pillPref, Flag = "UI.StatsPill",
+        FlagReg("UI.Lang", W.LangChoice, function(v) W:SetLanguage(v) end)
+
+        ui:Toggle({
+            Title = "FPS & Ping", Default = W._pillPref, Flag = "UI.StatsPill",
             Callback = function(v) W:SetPillVisible(v) end,
         })
-        it:Toggle({
-            Title = "Notifications", Default = true, Flag = "UI.Notify",
-            Callback = function(v) W.NotifyEnabled = v end,
+        ui:Toggle({
+            Title = "Auto-fit to screen", Default = true, Flag = "UI.AutoFit",
+            Callback = function(v) W.AutoFit = v W:Rescale() end,
         })
-        it:Keybind({
-            Title = "Toggle UI key", Default = W.Key, Flag = "UI.ToggleKey",
-            Changed = function(k)
-                W.Key = k
-                keyLbl.Set(keyText())
-            end,
+        ui:Button({ Title = "Reset UI settings", Button = "Reset", Callback = function()
+            W:ResetSettings()
+            W:Notify({ Title = "Config", Content = "UI settings reset", Force = true })
+        end })
+        ui:Button({ Title = "Unload UI", Button = "Unload", Danger = true, Callback = function() W:Unload() end })
+
+        -- ===================== ทั่วไป : ขวา =====================
+        local sv = gen:Group("Server", "Right", { Compact = true, Icon = "server" })
+        local statsRow = New("Frame", {
+            Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, LayoutOrder = sv.Ord(),
+        }, sv.Card)
+        New("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, statsRow)
+        New("UIGridLayout", {
+            CellSize = UDim2.new(1 / 3, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0),
+            SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = 3,
+        }, statsRow)
+        local function StatCard(order, caption, drawIcon)
+            local cd = New("Frame", {
+                BackgroundColor3 = T.Card2, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = order,
+            }, statsRow)
+            Round(cd, 12)
+            local holder = New("Frame", {
+                AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(30, 30),
+                BackgroundTransparency = 1,
+            }, cd)
+            drawIcon(holder)
+            local cap = Label(cd, {
+                Position = UDim2.fromOffset(44, 7), Size = UDim2.new(1, -48, 0, 13), Text = "", TextSize = 10, TextColor3 = T.Muted,
+            })
+            Loc(caption, "func", function(t) cap.Text = t end)
+            return Label(cd, {
+                Position = UDim2.fromOffset(44, 21), Size = UDim2.new(1, -48, 0, 20), Text = "-", Font = Enum.Font.GothamBold,
+                TextSize = 13, TextTruncate = Enum.TextTruncate.None,
+            })
+        end
+        local plVal = StatCard(1, "Players", function(h)
+            local av = New("ImageLabel", {
+                Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Card2,
+                Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LP.UserId) .. "&w=150&h=150",
+            }, h)
+            Round(av, 8)
+        end)
+        local pingVal = StatCard(2, "Ping", function(h)
+            IBar(h, 14, 15, 20, 3.5, WHITE, 0)
+            IBar(h, 21, 9.5, 11, 3.5, WHITE, 45)
+            IBar(h, 21, 20.5, 11, 3.5, WHITE, -45)
+        end)
+        local ageVal = StatCard(3, "Server age", function(h)
+            IRing(h, 3, 3, 24, 24, 12, T.Warn, 2.5)
+            IBar(h, 15, 10, 2.5, 9, T.Warn, 0)
+            IBar(h, 19, 16, 9, 2.5, T.Warn, 0)
+        end)
+        local function fmtAge(s)
+            s = math.floor(s)
+            local h, m, sec = s // 3600, (s % 3600) // 60, s % 60
+            if h > 0 then return ("%dh %dm"):format(h, m) end
+            return ("%dm %ds"):format(m, sec)
+        end
+        local function updStats(_, ping)
+            plVal.Text = ("%d / %d"):format(#Players:GetPlayers(), Players.MaxPlayers)
+            pingVal.Text = ping and (ping .. " ms") or "-"
+            ageVal.Text = fmtAge(workspace.DistributedGameTime)
+        end
+        updStats(0, nil)
+        table.insert(W.Updaters, updStats)
+
+        sv:Button({ Title = "1 Player Server", Button = "Join", Callback = function() W:JoinSmallest() end })
+        local jobIn = sv:Input({ Title = "Job ID", Placeholder = "Paste server Job ID..." })
+        sv:Button({ Title = "Join Job ID", Button = "Join", Callback = function() W:JoinJob(jobIn.Get()) end })
+        sv:Button({ Title = "Copy current Job ID", Button = "Copy", Callback = function()
+            local ok = pcall(function() setclipboard(game.JobId) end)
+            W:Notify({ Title = "Server", Content = ok and "Copied" or "Error", Type = ok and "Success" or "Error", Force = true })
+        end })
+        sv:Button({ Title = "Rejoin server", Button = "Rejoin", Callback = function() W:Rejoin() end })
+        local hopDD = sv:Dropdown({
+            Title = "Hop to", Options = { "Least Players", "Most Players", "Random" }, Default = "Least Players", Flag = "UI.HopMode",
         })
-        it:Button({
-            Title = "Unload UI", Desc = "Close and disconnect everything",
-            Callback = function() W:Unload() end
-        })
-        local pr = tab:Group("Protection", "Right")
-        pr:Toggle({
-            Title = "Anti-AFK", Desc = "Prevents the 20-minute idle kick", Default = true, Flag = "UI.AntiAfk",
-            Tooltip = "Simulates input so Roblox does not kick you for idling",
-            Callback = function(v) W:SetAntiAfk(v) end,
-        })
-        pr:Toggle({
-            Title = "Auto rejoin", Desc = "Rejoin automatically if disconnected or kicked", Default = false, Flag = "UI.AutoRejoin",
-            Callback = function(v) W:SetAutoRejoin(v) end,
-        })
-        W:SetAntiAfk(true)
-        local cf = tab:Group("Config", "Right", { Collapsible = true })
-        cf:Toggle({
-            Title = "Auto-save", Desc = "Save settings automatically", Default = W.AutoSave, Flag = "UI.AutoSave",
-            Callback = function(v) W.AutoSave = v end,
-        })
-        local cfgDD, cfgInput
-        local function refreshCfgs()
+        sv:Button({ Title = "Server hop", Button = "Hop", Callback = function() W:HopServer(hopDD.Get()) end })
+
+        local tg = gen:Group("Theme", "Right", { Compact = true, Icon = "sparkles" })
+        MakeThemePicker(tg.Card, tg.Ord())
+
+        -- ===================== โปรไฟล์ =====================
+        local pf = prof:Group("Profile", nil, { Compact = true, Icon = "folder" })
+        local meta = {}
+        local metaPath = W.Folder .. "/_profiles.json"
+        local function readMeta()
+            if not fsOk() then return {} end
+            local okE, ex = pcall(isfile, metaPath)
+            if okE and ex then
+                local ok, d = pcall(function() return HttpService:JSONDecode(readfile(metaPath)) end)
+                if ok and type(d) == "table" then return d end
+            end
+            return {}
+        end
+        local function writeMeta()
+            if not fsOk() then return end
+            pcall(function()
+                if makefolder and isfolder and not isfolder(W.Folder) then makefolder(W.Folder) end
+                writefile(metaPath, HttpService:JSONEncode(meta))
+            end)
+        end
+        meta = readMeta()
+        if meta.AutoLoad and type(meta.Default) == "string" and meta.Default ~= "" then
+            W.ConfigName = meta.Default
+        end
+        local function clean(t)
+            local s = tostring(t or ""):gsub("[^%w_%-]", "")
+            return s
+        end
+        local function note(msg, kind)
+            W:Notify({ Title = "Config", Content = msg, Type = kind or "Success", Force = true })
+        end
+
+        local nameIn = pf:Input({ Title = "Profile name", Placeholder = "My profile" })
+        local profDD, expDD
+        local function refreshProfiles()
             local list = W:ListConfigs()
-            cfgDD.Refresh(list, true)
-            if table.find(list, W.ConfigName) then cfgDD.Set(W.ConfigName, true) end
+            if profDD then profDD.Refresh(list, true) end
+            if expDD then expDD.Refresh(list, true) end
             return list
         end
-        local initialCfgs = W:ListConfigs()
-        cfgDD = cf:Dropdown({
-            Title = "Saved configs", Options = initialCfgs,
-            Default = table.find(initialCfgs, W.ConfigName) and W.ConfigName or nil,
-            Callback = function(v)
-                if v and v ~= "" then
-                    W.ConfigName = v
-                    if cfgInput then cfgInput.Set(v, true) end
-                end
+        local initial = W:ListConfigs()
+        profDD = pf:Dropdown({
+            Title = "Saved profiles", Options = initial,
+            Default = table.find(initial, W.ConfigName) and W.ConfigName or nil,
+        })
+        local function target()
+            local n = profDD.Get()
+            if type(n) == "string" and n ~= "" then return n end
+            return clean(nameIn.Get())
+        end
+        pf:Button({ Title = "Create profile", Button = "Create", Callback = function()
+            local n = clean(nameIn.Get())
+            if n == "" then note("Profile name", "Warning") return end
+            local ok, err = W:SaveConfig(n)
+            if ok then
+                refreshProfiles()
+                profDD.Set(n, true)
+                W.ConfigName = n
+                note("Saved: " .. n)
+            else
+                note(tostring(err), "Error")
+            end
+        end })
+        pf:Button({ Title = "Save profile", Button = "Save", Callback = function()
+            local n = target()
+            if n == "" then note("Profile name", "Warning") return end
+            local ok, err = W:SaveConfig(n)
+            if ok then W.ConfigName = n refreshProfiles() end
+            note(ok and ("Saved: " .. n) or tostring(err), ok and "Success" or "Error")
+        end })
+        pf:Button({ Title = "Load profile", Button = "Load", Callback = function()
+            local n = target()
+            if n == "" then note("Saved profiles", "Warning") return end
+            local ok, err = W:LoadConfig(n)
+            if ok then W.ConfigName = n end
+            note(ok and ("Loaded: " .. n) or tostring(err), ok and "Success" or "Error")
+        end })
+        pf:Button({ Title = "Set default profile", Button = "Set", Callback = function()
+            local n = target()
+            if n == "" then note("Saved profiles", "Warning") return end
+            meta.Default = n
+            writeMeta()
+            note("Saved: " .. n)
+        end })
+        pf:Button({ Title = "Refresh profiles", Button = "Refresh", Callback = function()
+            local list = refreshProfiles()
+            note(Tr("Saved profiles", "ui") .. ": " .. tostring(#list))
+        end })
+        pf:Button({ Title = "Delete profile", Button = "Delete", Danger = true, Callback = function()
+            local n = target()
+            if n == "" then note("Saved profiles", "Warning") return end
+            local ok = pcall(function() delfile(W.Folder .. "/" .. n .. ".json") end)
+            if ok then
+                if meta.Default == n then meta.Default = nil writeMeta() end
+                refreshProfiles()
+            end
+            note(ok and ("Deleted: " .. n) or "Error", ok and "Success" or "Error")
+        end })
+        expDD = pf:Dropdown({
+            Title = "Export config", Options = initial,
+            Callback = function(n)
+                if type(n) ~= "string" or n == "" then return end
+                local ok = pcall(function() setclipboard(readfile(W.Folder .. "/" .. n .. ".json")) end)
+                note(ok and ("Copied: " .. n) or "Error", ok and "Success" or "Error")
             end,
         })
-        cf:Button({
-            Title = "Refresh list", Desc = "Reload saved configs",
-            Callback = function()
-                local list = refreshCfgs()
-                W:Notify({
-                    Title = "Config", Content = Tr("Saved configs", "ui") .. ": " .. tostring(#list), Force = true
-                })
-            end,
+        local impText = pf:Input({ Title = "Import config text", Placeholder = "Paste config JSON..." })
+        local impName = pf:Input({ Title = "Import name", Placeholder = "Name for the new config" })
+        pf:Button({ Title = "Import config", Button = "Import", Callback = function()
+            local n = clean(impName.Get())
+            local txt = impText.Get()
+            if n == "" or txt == "" then note("Import name", "Warning") return end
+            local ok, data = pcall(function() return HttpService:JSONDecode(txt) end)
+            if not ok or type(data) ~= "table" or type(data.Flags) ~= "table" then note("ไฟล์คอนฟิกเสีย", "Error") return end
+            local ok2 = fsOk() and pcall(function()
+                if makefolder and isfolder and not isfolder(W.Folder) then makefolder(W.Folder) end
+                writefile(W.Folder .. "/" .. n .. ".json", txt)
+            end)
+            if ok2 then
+                refreshProfiles()
+                profDD.Set(n, true)
+                impText.Set("", true)
+                impName.Set("", true)
+            end
+            note(ok2 and ("Saved: " .. n) or "Error", ok2 and "Success" or "Error")
+        end })
+        pf:Toggle({
+            Title = "Auto-load", Default = meta.AutoLoad == true,
+            Callback = function(v) meta.AutoLoad = v writeMeta() end,
         })
-        cfgInput = cf:Input({
-            Title = "Config name", Placeholder = "default", Default = W.ConfigName,
-            Callback = function(t)
-                t = tostring(t):gsub("[^%w_%-]", "")
-                if t == "" then t = "default" end
-                W.ConfigName = t
-                refreshCfgs()
-            end,
+
+        -- ===================== เว็บฮุค =====================
+        local wh = hook:Group("Webhook", nil, { Compact = true, Icon = "bell" })
+        wh:Toggle({
+            Title = "Enable webhook", Default = false, Flag = "UI.WebhookOn",
+            Callback = function(v) W.WebhookOn = v end,
         })
-        cf:Button({
-            Title = "Save config", Desc = "Save all values to a file",
-            Callback = function()
-                local ok, err = W:SaveConfig()
-                if ok then refreshCfgs() end
-                W:Notify({
-                    Title = "Config",
-                    Content = ok and (Tr("Saved", "ui") .. ": " .. W.ConfigName) or tostring(err),
-                    Type = ok and "Success" or "Error", Force = true
-                })
-            end,
+        local urlIn = wh:Input({
+            Title = "Webhook URL", Placeholder = "https://discord.com/api/webhooks/...",
+            Callback = function(t) W.WebhookUrl = t end,
         })
-        cf:Button({
-            Title = "Load config", Desc = "Load values from the file",
-            Callback = function()
-                local ok, err = W:LoadConfig()
-                W:Notify({
-                    Title = "Config",
-                    Content = ok and (Tr("Loaded", "ui") .. ": " .. W.ConfigName) or tostring(err),
-                    Type = ok and "Success" or "Error", Force = true
-                })
-            end,
-        })
-        cf:Button({
-            Title = "Reset UI settings", Desc = "Restore UI options to default",
-            Callback = function()
-                W:ResetSettings()
-                W:Notify({ Title = "Config", Content = "UI settings reset", Force = true })
-            end,
-        })
+        wh:Button({ Title = "Send test", Button = "Send", Callback = function()
+            W:SendWebhook("Webhook test from " .. BRAND_NAME, urlIn.Get())
+        end })
+
+        -- ===================== บาร์ด่วน =====================
+        local qb = quick:Group("Quick bar", nil, { Compact = true, Icon = "zap" })
+        qb:Label("No quick actions yet")
     end
 
     local toastHost = New("Frame", {
@@ -2898,8 +3942,19 @@ function Flexozy:CreateWindow(cfg)
         W.AccentName = nm or "Custom"
         for _, fn in ipairs(W.ThemeFns) do pcall(fn) end
     end
+    function W:SetTone(p)
+        W.Tone = math.clamp((tonumber(p) or 0) / 100, -1, 1)
+        local base = W._themeWindow or T.Window
+        Canvas.BackgroundColor3 = W.Tone >= 0 and base:Lerp(T.Accent, W.Tone * 0.4) or base:Lerp(BLACK, -W.Tone * 0.6)
+    end
+    function W:SetBgTransparent(on)
+        W.BgOn = on ~= false
+        W:SetOpacity(W._opacity or 0.7)
+    end
     function W:SetOpacity(o)
         o = math.clamp(tonumber(o) or 1, 0.2, 1)
+        W._opacity = o
+        if W.BgOn == false then o = 1 end
         Canvas.BackgroundTransparency = 1 - o
         SideBg.BackgroundTransparency = math.clamp(0.35 + (1 - o) * 0.5, 0, 1)
     end
@@ -2913,6 +3968,7 @@ function Flexozy:CreateWindow(cfg)
         if show == W.Shown then return end
         W.Shown = show
         if W._syncPill then W._syncPill() end
+        if W._applyDim then W._applyDim() end
         local target = TargetScale()
         W._tok = (W._tok or 0) + 1
         local tok = W._tok
@@ -2933,6 +3989,7 @@ function Flexozy:CreateWindow(cfg)
         else
             SetSearchOpen(false)
             SetProfile(false)
+            if W.ToggleLangPanel then W.ToggleLangPanel(false) end
             W._ddOpen = nil
             Tip.Visible = false
             local base = W._basePos or Main.Position
@@ -3151,6 +4208,7 @@ function Flexozy:CreateWindow(cfg)
     function W:Unload()
         if W.Unloaded then return end
         W.Unloaded = true
+        pcall(function() W:SetMute(false) end)
         if afkConn then pcall(function() afkConn:Disconnect() end) end
         if rejoinConn then pcall(function() rejoinConn:Disconnect() end) end
         if marqueeTw then pcall(function() marqueeTw:Cancel() end) end
@@ -3246,7 +4304,7 @@ function Flexozy:CreateWindow(cfg)
         dotHalo.BackgroundTransparency = 0.55 + 0.45 * ph
     end)
     W.StatsPill = pill
-    W._pillPref = cfg.StatsPill ~= false
+    W._pillPref = cfg.StatsPill == true
     function W:SetPillVisible(v) W._pillPref = v and true or false W._syncPill() end
     function W._syncPill()
         local hidden = not W.Shown
@@ -3313,6 +4371,15 @@ function Flexozy:CreateWindow(cfg)
         if i.UserInputType == Enum.UserInputType.Keyboard and W.Key ~= Enum.KeyCode.Unknown and i.KeyCode == W.Key then
             W:Toggle()
         end
+    end)
+
+    NavBox:GetPropertyChangedSignal("Text"):Connect(function()
+        local q = NavBox.Text:lower()
+        for _, t in ipairs(W.Tabs) do
+            local nm = (Tr(t.Raw, "tab") .. " " .. tostring(t.Title)):lower()
+            t.Button.Visible = q == "" or nm:find(q, 1, true) ~= nil
+        end
+        for _, s in ipairs(W.Sections) do s.Visible = q == "" end
     end)
 
     return W
