@@ -15,6 +15,13 @@ local function C(r, g, b) return Color3.fromRGB(r, g, b) end
 local BRAND_NAME = "Flexozy 4258"
 local LOGO_ID    = "rbxassetid://80544610293599"
 
+-- โลโก้ของ Executor (ใส่ได้ทั้ง asset id / rbxassetid:// / ลิงก์ .png)
+-- key = ชื่อ executor (ตัวพิมพ์เล็กใหญ่ไม่สน, ตรงบางส่วนก็ได้)
+-- ถ้าไม่ใส่ จะแสดงเป็นวงกลมตัวอักษรตัวแรกของชื่อแทน
+-- ตัวอย่าง: ["wave"] = "rbxassetid://123456789", ["delta"] = "https://example.com/delta.png"
+local EXECUTOR_LOGOS = {
+}
+
 local ACCENT_MODE   = "animated"
 local ACCENT_SPEED  = 0.3
 local ACCENT_SHIFT  = 0.10
@@ -1029,7 +1036,7 @@ function Flexozy:CreateWindow(cfg)
     local brow = Brand
     local pillBadge = New("Frame", {
         Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0,
-        BackgroundColor3 = T.Accent, BackgroundTransparency = 0.78, LayoutOrder = 5
+        BackgroundColor3 = T.Accent, BackgroundTransparency = 0.78, LayoutOrder = 6
     }, brow)
     Round(pillBadge, 12)
     New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, pillBadge)
@@ -1043,10 +1050,137 @@ function Flexozy:CreateWindow(cfg)
         pillBadge.BackgroundColor3 = T.Accent
         badgeLbl.TextColor3 = T.Accent:Lerp(WHITE, 0.4)
     end)
-    local MAP_NAME_W = 100
-    local nameClip = New("Frame", {
-        Size = UDim2.fromOffset(MAP_NAME_W, 18), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = 4,
+    local MAP_NAME_W = 110
+    local BANNER_W, BANNER_H = 64, 36
+
+    -- ===== แบนเนอร์แมพ (สลับไปเรื่อย ๆ + แสดงจำนวน) =====
+    local bannerFrame = New("TextButton", {
+        Size = UDim2.fromOffset(BANNER_W, BANNER_H), LayoutOrder = 4, Text = "", AutoButtonColor = false,
+        BackgroundColor3 = T.Card2, BorderSizePixel = 0, ClipsDescendants = true,
     }, brow)
+    Round(bannerFrame, 8)
+    local function mkBannerImg()
+        local il = New("ImageLabel", {
+            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "",
+            ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1,
+        }, bannerFrame)
+        Round(il, 8)
+        return il
+    end
+    local imgA, imgB = mkBannerImg(), mkBannerImg()
+    local countPill = New("Frame", {
+        AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3), Size = UDim2.fromOffset(0, 13),
+        AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35,
+        BorderSizePixel = 0, ZIndex = 5,
+    }, bannerFrame)
+    Round(countPill, 6)
+    New("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }, countPill)
+    local countLbl = Label(countPill, {
+        Size = UDim2.fromOffset(0, 13), AutomaticSize = Enum.AutomaticSize.X, Text = "1/1",
+        Font = Enum.Font.GothamBold, TextSize = 9, TextTruncate = Enum.TextTruncate.None,
+        TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6,
+    })
+    -- เริ่มต้นใช้ไอคอนเกมก่อน แล้วค่อยแทนด้วยแบนเนอร์จริงเมื่อโหลดมาได้
+    local banners = { "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=256&h=256" }
+    local bIdx, bFront, bTok = 0, imgA, 0
+    local function showBanner(i, instant)
+        if not bannerFrame.Parent then return end
+        local n = #banners
+        if n == 0 then return end
+        bIdx = ((i - 1) % n) + 1
+        local old = bFront
+        local nxt = (old == imgA) and imgB or imgA
+        nxt.Image = banners[bIdx]
+        nxt.ZIndex, old.ZIndex = 2, 1
+        nxt.ImageTransparency = 1
+        local d = instant and 0 or 0.6
+        Tween(nxt, d, { ImageTransparency = 0 })
+        Tween(old, d, { ImageTransparency = 1 })
+        bFront = nxt
+        countLbl.Text = bIdx .. "/" .. n
+    end
+    showBanner(1, true)
+    bannerFrame.MouseButton1Click:Connect(function()
+        bTok += 1
+        showBanner(bIdx + 1)
+    end)
+    task.spawn(function()
+        local function get(url)
+            local ok, body = pcall(function() return game:HttpGet(url) end)
+            if ok and type(body) == "string" and #body > 0 then return body end
+            local req = request or http_request or (syn and syn.request)
+            if req then
+                local ok2, res = pcall(req, { Url = url, Method = "GET" })
+                if ok2 and type(res) == "table" and type(res.Body) == "string" then return res.Body end
+            end
+        end
+        if (game.GameId or 0) <= 0 then return end
+        local body = get(("https://games.roblox.com/v2/games/%d/media"):format(game.GameId))
+        if not body then return end
+        local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
+        if not ok or type(data) ~= "table" or type(data.data) ~= "table" then return end
+        local list = {}
+        for _, m in ipairs(data.data) do
+            if m.imageId and (m.assetTypeId == nil or m.assetTypeId == 1) then
+                list[#list + 1] = ("rbxthumb://type=Asset&id=%d&w=768&h=432"):format(m.imageId)
+            end
+        end
+        if #list == 0 then return end
+        banners = list
+        bTok += 1
+        showBanner(1)
+    end)
+    task.spawn(function()
+        while Gui.Parent do
+            local tok = bTok
+            task.wait(4)
+            if Gui.Parent and tok == bTok and #banners > 1 then showBanner(bIdx + 1) end
+        end
+    end)
+
+    -- ===== บล็อกข้อความ: ชื่อแมพ + Executor (พร้อมโลโก้) =====
+    local infoBlock = New("Frame", {
+        Size = UDim2.fromOffset(MAP_NAME_W, BANNER_H + 4), BackgroundTransparency = 1, LayoutOrder = 5,
+    }, brow)
+    local nameClip = New("Frame", {
+        Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(MAP_NAME_W, 18),
+        BackgroundTransparency = 1, ClipsDescendants = true,
+    }, infoBlock)
+
+    local EXEC_NAME = (function()
+        local ok, n = pcall(function() return identifyexecutor and (identifyexecutor()) end)
+        return (ok and n and tostring(n) ~= "") and tostring(n) or "Unknown"
+    end)()
+    local execLogoSrc = cfg.ExecutorLogo
+    if not execLogoSrc then
+        local low = EXEC_NAME:lower()
+        for k, v in pairs(EXECUTOR_LOGOS) do
+            if low:find(tostring(k):lower(), 1, true) then execLogoSrc = v break end
+        end
+    end
+    local execRow = New("Frame", {
+        Position = UDim2.fromOffset(0, 21), Size = UDim2.fromOffset(MAP_NAME_W, 16), BackgroundTransparency = 1,
+    }, infoBlock)
+    local hsum = 0
+    for i = 1, #EXEC_NAME do hsum += EXEC_NAME:byte(i) end
+    local execIcon = New("Frame", {
+        Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(14, 14), BorderSizePixel = 0,
+        BackgroundColor3 = Color3.fromHSV((hsum % 360) / 360, 0.55, 0.8),
+    }, execRow)
+    Round(execIcon, 7)
+    local execMono = Label(execIcon, {
+        Size = UDim2.fromScale(1, 1), Text = EXEC_NAME:sub(1, 1):upper(), Font = Enum.Font.GothamBold,
+        TextSize = 9, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center,
+        TextTruncate = Enum.TextTruncate.None,
+    })
+    ApplyLogo(execIcon, function()
+        execMono.Visible = false
+        execIcon.BackgroundTransparency = 1
+    end, execLogoSrc, 0, 7)
+    Label(execRow, {
+        Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -19, 1, 0), Text = EXEC_NAME,
+        Font = Enum.Font.GothamSemibold, TextSize = 11, TextColor3 = T.Dim,
+    })
     local mapName = Label(nameClip, {
         Size = UDim2.fromOffset(MAP_NAME_W, 18), AutomaticSize = Enum.AutomaticSize.X, Text = game.Name,
         TextSize = 12, TextColor3 = T.Muted, TextTruncate = Enum.TextTruncate.None,
@@ -1071,7 +1205,7 @@ function Flexozy:CreateWindow(cfg)
     setMapName(game.Name)
     local statusPill = New("Frame", {
         Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0,
-        BackgroundColor3 = T.Card2, BackgroundTransparency = 0.35, LayoutOrder = 6,
+        BackgroundColor3 = T.Card2, BackgroundTransparency = 0.35, LayoutOrder = 7,
     }, brow)
     Round(statusPill, 12)
     Stroke(statusPill, T.Stroke, 1, 0.5)
