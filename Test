@@ -13,12 +13,8 @@ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local function C(r, g, b) return Color3.fromRGB(r, g, b) end
 
 local BRAND_NAME = "Flexozy 4258"
-local LOGO_ID    = "rbxassetid://123890874462848"
+local LOGO_ID    = "rbxassetid://80544610293599"
 
--- โลโก้ของ Executor (ใส่ได้ทั้ง asset id / rbxassetid:// / ลิงก์ .png)
--- key = ชื่อ executor (ตัวพิมพ์เล็กใหญ่ไม่สน, ตรงบางส่วนก็ได้)
--- ถ้าไม่ใส่ จะแสดงเป็นวงกลมตัวอักษรตัวแรกของชื่อแทน
--- ตัวอย่าง: ["wave"] = "rbxassetid://123456789", ["delta"] = "https://example.com/delta.png"
 local EXECUTOR_LOGOS = {
 }
 
@@ -30,7 +26,7 @@ local ACCENT_SECOND = nil
 local DISCORD_INVITE = "discord.gg/3jA7qWgpRq"
 
 local Flexozy = {
-    Version = "4.3.0",
+    Version = "2.1.0",
     Icons = {
         Home     = "rbxassetid://98755624629571",
         Grid     = "rbxassetid://81344910161871",
@@ -386,7 +382,6 @@ local FLAGDEFS = {
     NL    = { "h", { C(174, 28, 40), WHITE, C(33, 70, 139) } },
 }
 
--- ธงกลม (CanvasGroup เพื่อให้ถูกตัดตามขอบมน)
 local function FlagIcon(parent, code, s, props)
     local d = FLAGDEFS[code]
     local host = New("CanvasGroup", {
@@ -432,7 +427,6 @@ local function NormLang(l)
 end
 local function ResolveLang(choice)
     if choice ~= "AUTO" then return choice end
-    -- ภาษาที่ผู้เล่นตั้งไว้ใน Roblox (LocalPlayer.LocaleId) ก่อน แล้วค่อย fallback เป็น RobloxLocaleId
     local ok, id = pcall(function() return game:GetService("Players").LocalPlayer.LocaleId end)
     if not ok or tostring(id or "") == "" then
         ok, id = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
@@ -1108,7 +1102,6 @@ function Flexozy:CreateWindow(cfg)
         badgeLbl.TextColor3 = T.Accent:Lerp(WHITE, 0.4)
     end)
     local MAP_NAME_W = 110
-    -- ===== ข้อมูลแบนเนอร์แมพ (ใช้ร่วมกับหน้า Home) =====
     W.Banners = { "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=256&h=256" }
     W._bannerCbs = {}
     function W:OnBanners(fn)
@@ -1141,8 +1134,6 @@ function Flexozy:CreateWindow(cfg)
         for _, fn in ipairs(W._bannerCbs) do pcall(fn, list) end
     end)
 
-
-    -- ===== บล็อกข้อความ: ชื่อแมพ + Executor (พร้อมโลโก้) =====
     local infoBlock = New("Frame", {
         Size = UDim2.fromOffset(MAP_NAME_W, 40), BackgroundTransparency = 1, LayoutOrder = 4,
     }, brow)
@@ -1214,21 +1205,20 @@ function Flexozy:CreateWindow(cfg)
     Round(statusPill, 12)
     Stroke(statusPill, T.Stroke, 1, 0.5)
     New("UIPadding", { PaddingLeft = UDim.new(0, 26), PaddingRight = UDim.new(0, 10) }, statusPill)
-    local statusDot = New("Frame", {
-        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -16, 0.5, 0), Size = UDim2.fromOffset(8, 8),
-        BackgroundColor3 = T.Accent, BorderSizePixel = 0,
+    local statusDot = New("ImageLabel", {
+        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -17, 0.5, 0), Size = UDim2.fromOffset(12, 12),
+        BackgroundTransparency = 1, Image = Flexozy.Lucide["zap"], ImageColor3 = T.Accent,
     }, statusPill)
-    Round(statusDot, 4)
     local statusLbl = Label(statusPill, {
         Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "Idle",
         Font = Enum.Font.GothamSemibold, TextSize = 12, TextTruncate = Enum.TextTruncate.None,
     })
     local statusCustom = nil
-    Themed(function() statusDot.BackgroundColor3 = statusCustom or T.Accent end)
+    Themed(function() statusDot.ImageColor3 = statusCustom or T.Accent end)
     function W:SetStatus(text, color)
         statusLbl.Text = tostring(text or "Idle")
         statusCustom = color
-        statusDot.BackgroundColor3 = color or T.Accent
+        statusDot.ImageColor3 = color or T.Accent
     end
     task.spawn(function()
         local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
@@ -2104,9 +2094,6 @@ function Flexozy:CreateWindow(cfg)
                 }, card)
             end
 
-            ---------------------------------------------------------------
-            -- TOGGLE (พร้อมชิปปุ่มลัด)
-            ---------------------------------------------------------------
             function G:Toggle(...)
                 local o = Opts({ "Title", "Desc", "Default", "Callback", "Flag", "Keybind" }, ...)
                 local cb = o.Callback or function() end
@@ -2237,9 +2224,6 @@ function Flexozy:CreateWindow(cfg)
                 return { Set = set, Get = function() return state end, Instance = row }
             end
 
-            ---------------------------------------------------------------
-            -- SLIDER
-            ---------------------------------------------------------------
             function G:Slider(...)
                 local o = Opts({
                     "Title", "Min", "Max", "Default", "Suffix", "Callback", "Step", "Flag", "OnRelease"
@@ -2404,9 +2388,6 @@ function Flexozy:CreateWindow(cfg)
                 return { Set = set, Get = function() return val end, Instance = row }
             end
 
-            ---------------------------------------------------------------
-            -- DROPDOWN
-            ---------------------------------------------------------------
             function G:Dropdown(...)
                 local o = Opts({ "Title", "Options", "Default", "Callback", "Flag", "Multi", "Desc" }, ...)
                 local cb = o.Callback or function() end
@@ -2599,9 +2580,6 @@ function Flexozy:CreateWindow(cfg)
                 return D
             end
 
-            ---------------------------------------------------------------
-            -- BUTTON
-            ---------------------------------------------------------------
             function G:Button(...)
                 local o = Opts({ "Title", "Desc", "Callback" }, ...)
                 local cb = o.Callback or function() end
@@ -3008,9 +2986,6 @@ function Flexozy:CreateWindow(cfg)
                 }
             end
 
-            ---------------------------------------------------------------
-            -- THEME PICKER (การ์ดธีมแบบ grid)
-            ---------------------------------------------------------------
             for _, nm in ipairs({
                 "Toggle", "Slider", "Dropdown", "Button", "Input", "Keybind", "Paragraph", "Code", "Progress"
             }) do
@@ -3306,9 +3281,6 @@ function Flexozy:CreateWindow(cfg)
         return wrap
     end
 
-    ---------------------------------------------------------------
-    -- LANGUAGE PANEL (กดปุ่มโลกที่แถบหัว หรือแถว Language ในหน้าตั้งค่า)
-    ---------------------------------------------------------------
     function W._langName(code)
         local l = LANG_BY_CODE[code]
         if not l then return tostring(code) end
@@ -3557,9 +3529,6 @@ function Flexozy:CreateWindow(cfg)
         Themed(refresh)
     end
 
-    ---------------------------------------------------------------
-    -- SERVER / AUTO FUNCTIONS
-    ---------------------------------------------------------------
     local TeleportService = game:GetService("TeleportService")
     local function httpGet(url)
         local ok, body = pcall(function() return game:HttpGet(url) end)
@@ -3673,9 +3642,6 @@ function Flexozy:CreateWindow(cfg)
         return ok
     end
 
-    ---------------------------------------------------------------
-    -- QUICK BARS : 5 แถบลอย + หมุด/คีย์ลัด + หน้าต่าง "หมุดและพวงกุญแจ"
-    ---------------------------------------------------------------
     local NBARS = 5
     W.PinBar, W.PinKeys, W.QBShow, W.QBKeysOn = {}, {}, true, true
     W.BarNames, W.QBVis = {}, {}
@@ -3738,7 +3704,6 @@ function Flexozy:CreateWindow(cfg)
         end
     end
 
-    -- ---------- แถบลอย ----------
     local QB_W = 280
     local Bars = {}
     local function defaultPos(i) return UDim2.new(1, -(QB_W + 24), 0, 110 + (i - 1) * 44) end
@@ -4007,7 +3972,6 @@ function Flexozy:CreateWindow(cfg)
         W:_qbRebuild()
     end)
 
-    -- คีย์ลัดของฟังก์ชันที่ตั้งไว้
     Conn(UIS.InputBegan, function(i, gp)
         if gp or W.Unloaded or W._pinKeyCapture or W.QBKeysOn == false then return end
         if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
@@ -4028,7 +3992,6 @@ function Flexozy:CreateWindow(cfg)
         end
     end)
 
-    -- ---------- หน้าต่าง "หมุดและพวงกุญแจ" ----------
     do
         local sel, selQuery, selFilter = nil, "", "all"
         local Back = New("TextButton", {
@@ -4043,7 +4006,6 @@ function Flexozy:CreateWindow(cfg)
         local mScale = New("UIScale", { Scale = 0.9 }, M)
         New("UISizeConstraint", { MaxSize = Vector2.new(720, 470), MinSize = Vector2.new(500, 420) }, M)
         Round(M, 20)
-        -- แสงม่วงนุ่มๆ ด้านบนตามภาพอ้างอิง
         local glow = New("Frame", {
             Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 240), BackgroundColor3 = T.Accent, BorderSizePixel = 0,
         }, M)
@@ -4078,7 +4040,6 @@ function Flexozy:CreateWindow(cfg)
         IBar(cx, 17, 17, 13, 1.8, T.Text, -45)
         Interact(cx, true)
 
-        -- ซ้าย : รายการตัวควบคุม
         local LP = New("Frame", {
             Position = UDim2.fromOffset(14, 68), Size = UDim2.new(0.42, -20, 1, -134), BackgroundColor3 = BLACK,
             BackgroundTransparency = 0.7, BorderSizePixel = 0,
@@ -4129,7 +4090,6 @@ function Flexozy:CreateWindow(cfg)
         New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5) }, list)
         New("UIPadding", { PaddingRight = UDim.new(0, 4) }, list)
 
-        -- ขวา : รายละเอียดของตัวที่เลือก
         local RP = New("ScrollingFrame", {
             Position = UDim2.new(0.42, 0, 0, 68), Size = UDim2.new(0.58, -14, 1, -134), BackgroundTransparency = 1, BorderSizePixel = 0,
             ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
@@ -4145,7 +4105,6 @@ function Flexozy:CreateWindow(cfg)
             Stroke(c, WHITE, 1, 0.9)
             return c
         end
-        -- หัวข้อตัวควบคุม
         local hc = Card(74, 1)
         local cIcon = New("Frame", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(50, 50), BorderSizePixel = 0 }, hc)
         Round(cIcon, 14)
@@ -4172,7 +4131,6 @@ function Flexozy:CreateWindow(cfg)
             TextSize = 10.5, TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Center,
         })
 
-        -- การ์ดบาร์ด่วน
         local bc = Card(188, 2)
         New("ImageLabel", {
             Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1,
@@ -4210,7 +4168,6 @@ function Flexozy:CreateWindow(cfg)
             FillDirectionMaxCells = 3,
         }, grid)
 
-        -- การ์ดแป้นพิมพ์ลัด
         local kc = Card(112, 3)
         New("ImageLabel", {
             Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1,
@@ -4264,7 +4221,6 @@ function Flexozy:CreateWindow(cfg)
         })
         Loc("Clear", "ui", function(t) kclearL.Text = t end)
 
-        -- ท้ายหน้าต่าง
         New("Frame", {
             AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -58), Size = UDim2.new(1, 0, 0, 1),
             BackgroundColor3 = WHITE, BackgroundTransparency = 0.9, BorderSizePixel = 0,
@@ -4316,7 +4272,6 @@ function Flexozy:CreateWindow(cfg)
             Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(21, 20, 29), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 60,
         }, M)
         Round(Veil, 20)
-        -- ===== render =====
         local capturing = false
         local function renderBars()
             for _, c in ipairs(grid:GetChildren()) do
@@ -4575,7 +4530,6 @@ function Flexozy:CreateWindow(cfg)
             Title = "Shortcut keys", Desc = "Use keys assigned to pinned functions", Default = true, Flag = "UI.QB.KeysOn",
             Callback = function(v) W.QBKeysOn = v end,
         })
-        -- แถบที่มองเห็นได้ : ปุ่มเลข 1-5
         do
             local vrow = New("Frame", {
                 Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = qg.Ord(),
@@ -4772,9 +4726,6 @@ function Flexozy:CreateWindow(cfg)
         refresh()
     end
 
-    ---------------------------------------------------------------
-    -- HOME PAGE + WHAT'S NEW
-    ---------------------------------------------------------------
     local NEWS_DEFAULT = "https://raw.githubusercontent.com/LoaderHub1990/Flexozy-UI/refs/heads/main/"
         .. "%E0%B8%A1%E0%B8%B5%E0%B8%AD%E0%B8%B0%E0%B9%84%E0%B8%A3%E0%B8%A1%E0%B8%B2%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88%20%3F"
     function W:BuildHome(tab)
@@ -4786,7 +4737,6 @@ function Flexozy:CreateWindow(cfg)
             if c:IsA("UIListLayout") then c.Padding = UDim.new(0, 16) end
         end
 
-        -- ===== การ์ดเกม =====
         local hero = tab:Group(nil, nil, { Compact = true })
         local hf = New("Frame", { Size = UDim2.new(1, 0, 0, 164), BackgroundTransparency = 1, LayoutOrder = hero.Ord() }, hero.Card)
         New("UIPadding", {
@@ -4799,7 +4749,6 @@ function Flexozy:CreateWindow(cfg)
         Round(gicon, 14)
         local info = New("Frame", { Position = UDim2.fromOffset(144, 0), Size = UDim2.new(1, -144, 1, 0), BackgroundTransparency = 1 }, hf)
 
-        -- แบนเนอร์แมพ (ค่อย ๆ สลับ ถ้ามีหลายรูป)
         do
             local bn = New("Frame", {
                 Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Card2, BorderSizePixel = 0,
@@ -4825,16 +4774,25 @@ function Flexozy:CreateWindow(cfg)
                 }),
             }, shade)
             local list, idx, front, tok = W.Banners, 0, bA, 0
+            local fadeTw = {}
+            local function fade(il, goal, d)
+                if fadeTw[il] then fadeTw[il]:Cancel() end
+                if d <= 0 then
+                    il.ImageTransparency = goal
+                    return
+                end
+                fadeTw[il] = Tween(il, d, { ImageTransparency = goal }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            end
             local function show(i, instant)
                 if not bn.Parent or #list == 0 then return end
                 idx = ((i - 1) % #list) + 1
                 local old, nxt = front, (front == bA) and bB or bA
+                if old.Image == list[idx] and old.ImageTransparency == 0 then return end
                 nxt.Image = list[idx]
-                nxt.ImageTransparency = 1
                 nxt.ZIndex, old.ZIndex = 1, 0
                 local d = instant and 0 or 1.2
-                Tween(nxt, d, { ImageTransparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-                Tween(old, d, { ImageTransparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+                fade(nxt, 0, d)
+                fade(old, 1, d)
                 front = nxt
             end
             W:OnBanners(function(l)
@@ -4886,7 +4844,6 @@ function Flexozy:CreateWindow(cfg)
             end)
         end
 
-        -- ===== สถิติ =====
         local sg = tab:Group(nil, nil, { Compact = true })
         local srow = New("Frame", { Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1, LayoutOrder = sg.Ord() }, sg.Card)
         New("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, srow)
@@ -4943,7 +4900,6 @@ function Flexozy:CreateWindow(cfg)
             hSes.Text = ("%02d:%02d"):format(s // 60, s % 60)
         end)
 
-        -- ===== ปุ่มลัด =====
         local ag = tab:Group(nil, nil, { Compact = true })
         local arow = New("Frame", { Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, LayoutOrder = ag.Ord() }, ag.Card)
         New("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, arow)
@@ -4989,7 +4945,6 @@ function Flexozy:CreateWindow(cfg)
         end)
         Act(4, "Unload UI", nil, true, function() W:Unload() end)
 
-        -- ===== มีอะไรใหม่ =====
         local ng = tab:Group("What's new", nil, { Compact = true, Icon = "sparkles" })
         local nbox = New("Frame", {
             Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = ng.Ord(),
@@ -5089,9 +5044,6 @@ function Flexozy:CreateWindow(cfg)
         W._noPin = false
     end
 
-    ---------------------------------------------------------------
-    -- SETTINGS PAGE : ทั่วไป / โปรไฟล์ / เว็บฮุค / บาร์ด่วน
-    ---------------------------------------------------------------
     function W:BuildSettings(tab)
         W._noPin = true
         local subs = tab:SubPages({
@@ -5103,7 +5055,6 @@ function Flexozy:CreateWindow(cfg)
         W.SubPages = subs
         local gen, prof, hook, quick = subs.General, subs.Profile, subs.Webhook, subs.Quick
 
-        -- ===================== ทั่วไป : ซ้าย =====================
         local js = gen:Group("Join & Stay", "Left", { Compact = true, Icon = "refresh-cw" })
         js:Toggle({
             Title = "Auto execute", Default = true, Flag = "UI.AutoExecute",
@@ -5153,7 +5104,6 @@ function Flexozy:CreateWindow(cfg)
             Callback = function(v) W.NotifyEnabled = not v end,
         })
 
-        -- แถว Language : กดแล้วเปิดหน้าต่างเลือกภาษา
         do
             local lrow = New("Frame", {
                 Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = ui.Ord(),
@@ -5217,7 +5167,6 @@ function Flexozy:CreateWindow(cfg)
         end })
         ui:Button({ Title = "Unload UI", Button = "Unload", Danger = true, Callback = function() W:Unload() end })
 
-        -- ===================== ทั่วไป : ขวา =====================
         local sv = gen:Group("Server", "Right", { Compact = true, Icon = "server" })
         local statsRow = New("Frame", {
             Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, LayoutOrder = sv.Ord(),
@@ -5293,7 +5242,6 @@ function Flexozy:CreateWindow(cfg)
         local tg = gen:Group("Theme", "Right", { Compact = true, Icon = "sparkles" })
         MakeThemePicker(tg.Card, tg.Ord())
 
-        -- ===================== โปรไฟล์ =====================
         local pf = prof:Group("Profile", nil, { Compact = true, Icon = "folder" })
         local meta = {}
         local metaPath = W.Folder .. "/_profiles.json"
@@ -5424,7 +5372,6 @@ function Flexozy:CreateWindow(cfg)
             Callback = function(v) meta.AutoLoad = v writeMeta() end,
         })
 
-        -- ===================== เว็บฮุค =====================
         local wh = hook:Group("Webhook", nil, { Compact = true, Icon = "bell" })
         wh:Toggle({
             Title = "Enable webhook", Default = false, Flag = "UI.WebhookOn",
@@ -5438,7 +5385,6 @@ function Flexozy:CreateWindow(cfg)
             W:SendWebhook("Webhook test from " .. BRAND_NAME, urlIn.Get())
         end })
 
-        -- ===================== บาร์ด่วน =====================
         W:BuildQuickBar(quick)
         W._noPin = false
     end
