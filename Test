@@ -1182,6 +1182,8 @@ function Flexozy:CreateWindow(cfg)
     })
     local marqueeTw
     local function setMapName(nm)
+        W._mapNameText = nm
+        if W._hGame and W._hGame.Parent then W._hGame.Text = nm end
         if not mapName.Parent then return end
         mapName.Text = nm
         if marqueeTw then marqueeTw:Cancel() marqueeTw = nil end
@@ -1421,6 +1423,8 @@ function Flexozy:CreateWindow(cfg)
         Position = UDim2.fromOffset(SIDE_W + 120, HEADER + 14), Size = UDim2.fromOffset(240, 24),
         Text = game.Name, Font = Enum.Font.GothamBold, TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false,
     })
+    W._hGame = hGame
+    hGame.Text = W._mapNameText or game.Name
     hT:GetPropertyChangedSignal("TextBounds"):Connect(function()
         hGame.Position = UDim2.fromOffset(SIDE_W + 24 + hT.TextBounds.X + 14, HEADER + 14)
     end)
@@ -4747,7 +4751,11 @@ function Flexozy:CreateWindow(cfg)
             Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=256&h=256",
         }, hf)
         Round(gicon, 14)
-        local info = New("Frame", { Position = UDim2.fromOffset(144, 0), Size = UDim2.new(1, -144, 1, 0), BackgroundTransparency = 1 }, hf)
+        local info = New("Frame", {
+            Position = UDim2.fromOffset(144, 0),
+            Size = UDim2.fromOffset(228, 128), -- สูงเท่าโลโก้ 128, กว้างตาม 16:9
+            BackgroundTransparency = 1,
+        }, hf)
 
         do
             local bn = New("Frame", {
