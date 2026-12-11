@@ -13,7 +13,7 @@ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local function C(r, g, b) return Color3.fromRGB(r, g, b) end
 
 local BRAND_NAME = "Flexozy 4258"
-local LOGO_ID    = "rbxassetid://80544610293599"
+local LOGO_ID    = "rbxassetid://123890874462848"
 
 -- โลโก้ของ Executor (ใส่ได้ทั้ง asset id / rbxassetid:// / ลิงก์ .png)
 -- key = ชื่อ executor (ตัวพิมพ์เล็กใหญ่ไม่สน, ตรงบางส่วนก็ได้)
@@ -115,6 +115,7 @@ local THEMES = {
     { Name = { EN = "Mono", TH = "โมโน" },                Accent = C(236, 236, 240), Window = C(30, 30, 33),  Side1 = C(40, 40, 44),  Side2 = C(12, 12, 14) },
     { Name = { EN = "Obsidian", TH = "ออบซิเดียน" },      Accent = C(160, 160, 175), Window = C(14, 14, 18),  Side1 = C(22, 22, 28),  Side2 = C(4, 4, 6) },
     { Name = { EN = "Aurora", TH = "Aurora" },            Accent = C(45, 212, 191),  Window = C(20, 24, 40),  Side1 = C(30, 40, 70),  Side2 = C(12, 30, 40) },
+    { Name = { EN = "RGB", TH = "สายรุ้ง" },              Accent = C(255, 80, 160),  Window = C(24, 25, 31),  Side1 = C(21, 22, 28),  Side2 = C(9, 10, 14), Rainbow = true },
 }
 local DEFAULT_THEME = 2
 
@@ -603,7 +604,7 @@ local function Greeting()
     if h < 12 then return "Good morning" elseif h < 18 then return "Good afternoon" end
     return "Good evening"
 end
-local RGB = { hue = 0, objs = {}, grads = {}, dead = false }
+local RGB = { hue = 0, objs = {}, grads = {}, dead = false, rainbow = false, tick = nil }
 local function rgbAt(off, s, v)
     return Color3.fromHSV((RGB.hue + (off or 0)) % 1, s or 0.6, v or 1)
 end
@@ -624,6 +625,10 @@ RunService.Heartbeat:Connect(function(dt)
     rgbAcc += dt
     if rgbAcc < 0.05 then return end
     rgbAcc = 0
+    if RGB.rainbow then
+        T.Accent = rgbAt(0, 0.6, 1)
+        if RGB.tick then RGB.tick() end
+    end
     for i = #RGB.objs, 1, -1 do
         local e = RGB.objs[i]
         if e.o.Parent then e.o[e.p] = rgbAt(e.off, e.s, e.v) else table.remove(RGB.objs, i) end
@@ -3137,7 +3142,9 @@ function Flexozy:CreateWindow(cfg)
     end
 
     function W:ApplyTheme(th)
-        T.Accent = th.Accent
+        RGB.rainbow = th.Rainbow == true
+        RGB.tick = function() for _, fn in ipairs(W.ThemeFns) do pcall(fn) end end
+        if not RGB.rainbow then T.Accent = th.Accent end
         Canvas.BackgroundColor3 = th.Window
         sideGrad.Color = ColorSequence.new(th.Side1, th.Side2)
         W._themeWindow = th.Window
@@ -3233,6 +3240,12 @@ function Flexozy:CreateWindow(cfg)
             local pFill = New("Frame", {
                 Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = th.Accent, BorderSizePixel = 0,
             }, pTrack)
+            if th.Rainbow then
+                pFill.BackgroundColor3 = WHITE
+                RGBGrad(New("UIGradient", {}, pFill), 0)
+                pDot.BackgroundColor3 = WHITE
+                RGBPaint(pDot, "BackgroundColor3", 0.2, 0.6, 1)
+            end
             Round(pFill, 2)
             local pKnob = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.6, 0.5),
@@ -4907,26 +4920,21 @@ function Flexozy:CreateWindow(cfg)
                 local bar = New("Frame", {
                     AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(3 + (i - 1) * 6.5, 25),
                     Size = UDim2.fromOffset(4.5, 5 + (i - 1) * 4.5), BorderSizePixel = 0,
+                    BackgroundColor3 = WHITE,
                 }, h)
                 Round(bar, 2)
-                RGBPaint(bar, "BackgroundColor3", (i - 1) * 0.12, 0.65, 1)
             end
         end)
         local hFps = Stat(3, "FPS", function(h)
-            local z = New("ImageLabel", {
+            New("ImageLabel", {
                 Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Flexozy.Lucide["zap"], ImageColor3 = T.Accent,
             }, h)
-            RGBPaint(z, "ImageColor3", 0.33, 0.6, 1)
         end)
         local hSes = Stat(4, "Session", function(h)
-            local ring = IRing(h, 3, 3, 24, 24, 12, T.Warn, 2.5)
-            RGBPaint(ring:FindFirstChildOfClass("UIStroke"), "Color", 0.66, 0.65, 1)
-            RGBPaint(IBar(h, 15, 10, 2.5, 9, T.Warn, 0), "BackgroundColor3", 0.66, 0.65, 1)
-            RGBPaint(IBar(h, 19, 16, 9, 2.5, T.Warn, 0), "BackgroundColor3", 0.66, 0.65, 1)
+            IRing(h, 3, 3, 24, 24, 12, T.Warn, 2.5)
+            IBar(h, 15, 10, 2.5, 9, T.Warn, 0)
+            IBar(h, 19, 16, 9, 2.5, T.Warn, 0)
         end)
-        RGBPaint(hPing, "TextColor3", 0.0, 0.35, 1)
-        RGBPaint(hFps, "TextColor3", 0.33, 0.35, 1)
-        RGBPaint(hSes, "TextColor3", 0.66, 0.35, 1)
         table.insert(W.Updaters, function(fps, ping)
             hPl.Text = ("%d / %d"):format(#Players:GetPlayers(), Players.MaxPlayers)
             hPing.Text = ping and (ping .. " ms") or "-"
@@ -5786,6 +5794,8 @@ function Flexozy:CreateWindow(cfg)
     function W:Unload()
         if W.Unloaded then return end
         W.Unloaded = true
+        RGB.rainbow = false
+        RGB.tick = nil
         RGB.dead = true
         pcall(function() W:SetMute(false) end)
         if afkConn then pcall(function() afkConn:Disconnect() end) end
