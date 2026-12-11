@@ -514,6 +514,19 @@ local LANG_PACKS = {
     NL = {"Algemeen","Profiel","Webhook","Snelbalk","Deelnemen en blijven","Automatisch uitvoeren","Automatisch opnieuw verbinden","Interface","Spelgeluiden dempen","UI-schaal","UI tonen / verbergen","Transparante achtergrond","Transparantie","Tint","Spel verduisteren","Meldingen uitschakelen","FPS en ping","Server","Spelers","Ping","Serverleeftijd","Taak-ID","Plak de Job ID van de server...","Deelnemen via Job ID","Huidige Job ID kopiëren","Server opnieuw betreden","Spring naar","Server wisselen","Deelnemen","Opnieuw deelnemen","Springen","Kopiëren","Thema","Profielnaam","Mijn profiel","Opgeslagen profielen","Profiel maken","Profiel opslaan","Profiel laden","Standaardprofiel instellen","Profielen vernieuwen","Profiel verwijderen","Maken","Opslaan","Laden","Instellen","Vernieuwen","Verwijderen","Configuratie exporteren","Configuratietekst om te importeren","Plak configuratie-JSON...","Importnaam","Naam voor de nieuwe configuratie","Configuratie importeren","Importeren","Automatisch laden","Alle talen","Talen filteren...","Talen","Zoeken...","Geen resultaten","Webhook inschakelen","Webhook-URL","Test verzenden","Verzenden","UI verwijderen","Verwijderen","UI-instellingen resetten","Resetten","Nog geen snelle acties","Geen","Startpagina","Instellingen"},
 }
 
+local EXTRA_KEYS = { "Current game", "Session", "Find server", "Copy Job ID", "What's new", "Rejoin", "Unload UI", "Loading...", "Pin a function to show it here", "Quick bar" }
+local EXTRA_PACKS = {
+    ES = { "Juego actual", "Sesión", "Buscar servidor", "Copiar Job ID", "Novedades", "Reconectar", "Descargar UI", "Cargando...", "Fija una función para verla aquí", "Barra rápida" },
+    PT = { "Jogo atual", "Sessão", "Procurar servidor", "Copiar Job ID", "Novidades", "Reentrar", "Descarregar UI", "Carregando...", "Fixe uma função para aparecer aqui", "Barra rápida" },
+    FR = { "Jeu actuel", "Session", "Trouver un serveur", "Copier le Job ID", "Nouveautés", "Rejoindre à nouveau", "Décharger l'UI", "Chargement...", "Épinglez une fonction pour l'afficher ici", "Barre rapide" },
+    DE = { "Aktuelles Spiel", "Sitzung", "Server finden", "Job-ID kopieren", "Neuigkeiten", "Neu beitreten", "UI entladen", "Lädt...", "Funktion anheften, um sie hier zu zeigen", "Schnellleiste" },
+    JA = { "現在のゲーム", "セッション", "サーバーを探す", "ジョブIDをコピー", "新着情報", "再参加", "UIをアンロード", "読み込み中...", "関数をピン留めするとここに表示", "クイックバー" },
+    KO = { "현재 게임", "세션", "서버 찾기", "Job ID 복사", "새 소식", "다시 참가", "UI 언로드", "로딩 중...", "기능을 고정하면 여기에 표시됩니다", "빠른 바" },
+    ZH_CN = { "当前游戏", "会话", "查找服务器", "复制 Job ID", "更新内容", "重新加入", "卸载界面", "加载中...", "固定功能后将显示在这里", "快捷栏" },
+    ZH_TW = { "目前遊戲", "工作階段", "尋找伺服器", "複製 Job ID", "最新消息", "重新加入", "卸載介面", "載入中...", "釘選功能後會顯示在這裡", "快捷列" },
+    RU = { "Текущая игра", "Сессия", "Найти сервер", "Копировать Job ID", "Что нового", "Перезайти", "Выгрузить интерфейс", "Загрузка...", "Закрепите функцию, чтобы она появилась здесь", "Быстрая панель" },
+    TH = { "เกมปัจจุบัน", "เซสชัน", "ค้นหาเซิร์ฟเวอร์", "คัดลอก Job ID", "มีอะไรใหม่", "เข้าร่วมอีกครั้ง", "ปิด UI", "กำลังโหลด...", "ปักหมุดฟังก์ชันเพื่อให้แสดงที่นี่", "บาร์ด่วน" },
+}
 local DefaultDict = {
     ["Home"] = "หน้าหลัก", ["Main"] = "หลัก", ["Settings"] = "ตั้งค่า",
     ["Good morning"] = "สวัสดีตอนเช้า", ["Good afternoon"] = "สวัสดีตอนบ่าย", ["Good evening"] = "สวัสดีตอนเย็น",
@@ -590,6 +603,40 @@ local function Greeting()
     if h < 12 then return "Good morning" elseif h < 18 then return "Good afternoon" end
     return "Good evening"
 end
+local RGB = { hue = 0, objs = {}, grads = {}, dead = false }
+local function rgbAt(off, s, v)
+    return Color3.fromHSV((RGB.hue + (off or 0)) % 1, s or 0.6, v or 1)
+end
+local function RGBPaint(obj, prop, off, s, v)
+    table.insert(RGB.objs, { o = obj, p = prop, off = off or 0, s = s, v = v })
+    obj[prop] = rgbAt(off, s, v)
+    return obj
+end
+local function RGBGrad(g, off)
+    table.insert(RGB.grads, { g = g, off = off or 0 })
+    g.Color = ColorSequence.new(rgbAt(off, 0.7, 1), rgbAt((off or 0) + 0.25, 0.7, 1))
+    return g
+end
+local rgbAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+    if RGB.dead then return end
+    RGB.hue = (RGB.hue + dt * 0.07) % 1
+    rgbAcc += dt
+    if rgbAcc < 0.05 then return end
+    rgbAcc = 0
+    for i = #RGB.objs, 1, -1 do
+        local e = RGB.objs[i]
+        if e.o.Parent then e.o[e.p] = rgbAt(e.off, e.s, e.v) else table.remove(RGB.objs, i) end
+    end
+    for i = #RGB.grads, 1, -1 do
+        local e = RGB.grads[i]
+        if e.g.Parent then
+            e.g.Color = ColorSequence.new(rgbAt(e.off, 0.7, 1), rgbAt(e.off + 0.25, 0.7, 1))
+        else
+            table.remove(RGB.grads, i)
+        end
+    end
+end)
 local function ToColor(c)
     if type(c) == "string" then return Flexozy.Accents[c], c end
     if typeof(c) == "Color3" then return c, nil end
@@ -747,6 +794,11 @@ function Flexozy:CreateWindow(cfg)
         local d = W.Dict[code] or {}
         W.Dict[code] = d
         for i, en in ipairs(LANG_KEYS) do d[en] = list[i] end
+    end
+    for code, list in pairs(EXTRA_PACKS) do
+        local d = W.Dict[code] or {}
+        W.Dict[code] = d
+        for i, en in ipairs(EXTRA_KEYS) do d[en] = list[i] end
     end
     Relang()
     function W:SetLanguage(l)
@@ -1370,13 +1422,22 @@ function Flexozy:CreateWindow(cfg)
         Position = UDim2.fromOffset(SIDE_W + 24, HEADER + 4), Size = UDim2.fromOffset(420, TITLE_H - 4), Text = "",
         Font = Enum.Font.GothamBold, TextSize = 24,
     })
+    local hGame = Label(Canvas, {
+        Position = UDim2.fromOffset(SIDE_W + 120, HEADER + 14), Size = UDim2.fromOffset(240, 24),
+        Text = game.Name, Font = Enum.Font.GothamBold, TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false,
+    })
+    hT:GetPropertyChangedSignal("TextBounds"):Connect(function()
+        hGame.Position = UDim2.fromOffset(SIDE_W + 24 + hT.TextBounds.X + 14, HEADER + 14)
+    end)
     local headerTab
     local function updateHeader()
         if not headerTab then return end
         hT.Text = Tr(headerTab.Raw, "tab")
         hIcon.Image = headerTab.IconId or ""
+        hGame.Visible = W._homeTab ~= nil and headerTab == W._homeTab
     end
     table.insert(W.LangFns, updateHeader)
+    W._headerRefresh = updateHeader
     function W._setHeader(t)
         headerTab = t
         updateHeader()
@@ -3863,7 +3924,14 @@ function Flexozy:CreateWindow(cfg)
             local n = counts[i] or 0
             B.count.Text = tostring(n)
             B.title.Text = string.upper(W.BarNames[i])
-            B.frame.Visible = W.QBShow ~= false and W.QBVis[i] ~= false and n > 0 and not W.Unloaded
+            if n == 0 and i == 1 then
+                Label(B.body, {
+                    Size = UDim2.new(1, 0, 0, 30), Text = Tr("Pin a function to show it here", "ui"),
+                    TextSize = 11.5, TextColor3 = T.Muted, TextWrapped = true,
+                    TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1,
+                })
+            end
+            B.frame.Visible = W.QBShow ~= false and W.QBVis[i] ~= false and (n > 0 or i == 1) and not W.Unloaded
         end
     end
     table.insert(W.Updaters, function()
@@ -4698,11 +4766,16 @@ function Flexozy:CreateWindow(cfg)
         .. "%E0%B8%A1%E0%B8%B5%E0%B8%AD%E0%B8%B0%E0%B9%84%E0%B8%A3%E0%B8%A1%E0%B8%B2%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88%20%3F"
     function W:BuildHome(tab)
         W._noPin = true
+        W._homeTab = tab
+        if W._headerRefresh then W._headerRefresh() end
         local t0 = os.time()
+        for _, c in ipairs(tab.Content:GetChildren()) do
+            if c:IsA("UIListLayout") then c.Padding = UDim.new(0, 16) end
+        end
 
         -- ===== การ์ดเกม =====
         local hero = tab:Group(nil, nil, { Compact = true })
-        local hf = New("Frame", { Size = UDim2.new(1, 0, 0, 152), BackgroundTransparency = 1, LayoutOrder = hero.Ord() }, hero.Card)
+        local hf = New("Frame", { Size = UDim2.new(1, 0, 0, 164), BackgroundTransparency = 1, LayoutOrder = hero.Ord() }, hero.Card)
         New("UIPadding", {
             PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12),
         }, hf)
@@ -4735,7 +4808,7 @@ function Flexozy:CreateWindow(cfg)
             Round(shade, 14)
             New("UIGradient", {
                 Transparency = NumberSequence.new({
-                    NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.65),
+                    NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.95),
                 }),
             }, shade)
             local list, idx, front, tok = W.Banners, 0, bA, 0
@@ -4764,12 +4837,6 @@ function Flexozy:CreateWindow(cfg)
                 end
             end)
         end
-        local cg = Label(info, { Size = UDim2.new(1, 0, 0, 14), Text = "", TextSize = 11, TextColor3 = T.Muted })
-        Loc("Current game", "ui", function(t) cg.Text = t end)
-        Label(info, {
-            Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 30), Text = game.Name, Font = Enum.Font.GothamBold,
-            TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd,
-        })
         if cfg.DiscordUrl then
             local dc = New("Frame", {
                 Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 74), BackgroundColor3 = T.Card2,
@@ -4811,7 +4878,7 @@ function Flexozy:CreateWindow(cfg)
         local srow = New("Frame", { Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1, LayoutOrder = sg.Ord() }, sg.Card)
         New("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, srow)
         New("UIGridLayout", {
-            CellSize = UDim2.new(0.25, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder,
+            CellSize = UDim2.new(0.25, -8, 1, 0), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder,
             FillDirectionMaxCells = 4,
         }, srow)
         local function Stat(order, caption, draw)
@@ -4836,20 +4903,30 @@ function Flexozy:CreateWindow(cfg)
             Round(av, 8)
         end)
         local hPing = Stat(2, "Ping", function(h)
-            IBar(h, 14, 15, 20, 3.5, WHITE, 0)
-            IBar(h, 21, 9.5, 11, 3.5, WHITE, 45)
-            IBar(h, 21, 20.5, 11, 3.5, WHITE, -45)
+            for i = 1, 4 do
+                local bar = New("Frame", {
+                    AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(3 + (i - 1) * 6.5, 25),
+                    Size = UDim2.fromOffset(4.5, 5 + (i - 1) * 4.5), BorderSizePixel = 0,
+                }, h)
+                Round(bar, 2)
+                RGBPaint(bar, "BackgroundColor3", (i - 1) * 0.12, 0.65, 1)
+            end
         end)
         local hFps = Stat(3, "FPS", function(h)
-            New("ImageLabel", {
+            local z = New("ImageLabel", {
                 Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Flexozy.Lucide["zap"], ImageColor3 = T.Accent,
             }, h)
+            RGBPaint(z, "ImageColor3", 0.33, 0.6, 1)
         end)
         local hSes = Stat(4, "Session", function(h)
-            IRing(h, 3, 3, 24, 24, 12, T.Warn, 2.5)
-            IBar(h, 15, 10, 2.5, 9, T.Warn, 0)
-            IBar(h, 19, 16, 9, 2.5, T.Warn, 0)
+            local ring = IRing(h, 3, 3, 24, 24, 12, T.Warn, 2.5)
+            RGBPaint(ring:FindFirstChildOfClass("UIStroke"), "Color", 0.66, 0.65, 1)
+            RGBPaint(IBar(h, 15, 10, 2.5, 9, T.Warn, 0), "BackgroundColor3", 0.66, 0.65, 1)
+            RGBPaint(IBar(h, 19, 16, 9, 2.5, T.Warn, 0), "BackgroundColor3", 0.66, 0.65, 1)
         end)
+        RGBPaint(hPing, "TextColor3", 0.0, 0.35, 1)
+        RGBPaint(hFps, "TextColor3", 0.33, 0.35, 1)
+        RGBPaint(hSes, "TextColor3", 0.66, 0.35, 1)
         table.insert(W.Updaters, function(fps, ping)
             hPl.Text = ("%d / %d"):format(#Players:GetPlayers(), Players.MaxPlayers)
             hPing.Text = ping and (ping .. " ms") or "-"
@@ -4860,10 +4937,10 @@ function Flexozy:CreateWindow(cfg)
 
         -- ===== ปุ่มลัด =====
         local ag = tab:Group(nil, nil, { Compact = true })
-        local arow = New("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = ag.Ord() }, ag.Card)
+        local arow = New("Frame", { Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, LayoutOrder = ag.Ord() }, ag.Card)
         New("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, arow)
         New("UIGridLayout", {
-            CellSize = UDim2.new(0.25, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder,
+            CellSize = UDim2.new(0.25, -8, 1, 0), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder,
             FillDirectionMaxCells = 4,
         }, arow)
         local function Act(order, text, iconName, danger, fn)
@@ -4952,6 +5029,26 @@ function Flexozy:CreateWindow(cfg)
         end
         table.insert(W.LangFns, showNews)
         showNews()
+        local page = tab.Content
+        local function playEnter()
+            local kids = {}
+            for _, c in ipairs(page:GetChildren()) do
+                if c:IsA("GuiObject") and c.Visible then kids[#kids + 1] = c end
+            end
+            table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+            for i, c in ipairs(kids) do
+                local sc = c:FindFirstChild("EnterScale") or New("UIScale", { Name = "EnterScale" }, c)
+                sc.Scale = 0.9
+                task.delay((i - 1) * 0.08, function()
+                    if c.Parent then Tween(sc, 0.6, { Scale = 1 }, Enum.EasingStyle.Back) end
+                end)
+            end
+        end
+        page:GetPropertyChangedSignal("Visible"):Connect(function()
+            if page.Visible then playEnter() end
+        end)
+        if page.Visible then playEnter() end
+
         function W:RefreshNews()
             newsState = "loading"
             showNews()
@@ -4959,6 +5056,7 @@ function Flexozy:CreateWindow(cfg)
                 local body = httpGet(cfg.NewsUrl or NEWS_DEFAULT)
                 body = body and (body:gsub("\r", "")) or ""
                 body = body:gsub("^%s+", ""):gsub("%s+$", "")
+                if body:match("^local%s") or body:find("game:GetService", 1, true) then body = "" end
                 if body == "" then
                     newsState = "empty"
                     showNews()
@@ -5688,6 +5786,7 @@ function Flexozy:CreateWindow(cfg)
     function W:Unload()
         if W.Unloaded then return end
         W.Unloaded = true
+        RGB.dead = true
         pcall(function() W:SetMute(false) end)
         if afkConn then pcall(function() afkConn:Disconnect() end) end
         if rejoinConn then pcall(function() rejoinConn:Disconnect() end) end
